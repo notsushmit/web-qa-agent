@@ -1,0 +1,32 @@
+# dot files and folders are local unless listed here
+.*
+!.gitignore
+!.gitkeep
+!.github/
+!.env.example
+!.python-version
+!.dockerignore
+
+# only the readme and docs/ are tracked as markdown
+*.md
+!README.md
+!docs/**
+docs/**/.DS_Store
+notes/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+htmlcov/
+coverage.xml
+
+# data, playwright output, logs
+*.db
+*.sqlite3
+test-results/
+playwright-report/
+blob-report/
+*.log
