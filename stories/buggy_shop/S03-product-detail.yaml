@@ -1,0 +1,11 @@
+id: S03
+title: Check a product before buying
+story: >
+  Before I buy, I open the product page to read about it, check the price and see if it's
+  available.
+acceptance_criteria:
+  - The page for the Cast Iron Skillet shows its name, a description, the price of £38.00 and that
+    it is in stock.
+  - The price matches the one shown in the listing.
+  - I can choose a quantity and add it to my basket, and the basket count in the header goes up.
+  - The Paper Floor Lantern is shown as out of stock and cannot be added.

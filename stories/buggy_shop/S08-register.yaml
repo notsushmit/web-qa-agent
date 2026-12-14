@@ -1,0 +1,10 @@
+id: S08
+title: Create an account
+story: >
+  I'm new here and want an account so I can order and look back at my orders.
+acceptance_criteria:
+  - Registering with a name such as "Sam O'Neill", an unused email and a password of at least 8
+    characters signs me in.
+  - A password shorter than 8 characters is rejected.
+  - Two passwords that don't match are rejected.
+  - Registering again with the same email is refused.

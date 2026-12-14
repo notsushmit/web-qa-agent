@@ -1,0 +1,10 @@
+# Juice Shop shows a welcome dialog and a cookie banner on first load; both must be
+# dismissed before the page underneath can be used.
+id: J04
+title: View and change the basket
+story: >
+  I open my basket to check what's there and change how many I want.
+acceptance_criteria:
+  - The basket lists the product I added with its price and quantity.
+  - Increasing the quantity updates the total price.
+  - I can remove the product.

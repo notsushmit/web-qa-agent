@@ -1,0 +1,8 @@
+id: S12
+title: Welcome offer is for first orders only
+story: >
+  I used WELCOME10 on my first order. On my next order I try it again to see what happens.
+acceptance_criteria:
+  - WELCOME10 works on an account's first order.
+  - On the second order the code is refused with a message and no discount is taken.
+  - SAVE5 can still be used on the second order if the basket is £30.00 or more.

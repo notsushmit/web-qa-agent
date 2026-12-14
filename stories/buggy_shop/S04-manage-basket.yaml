@@ -1,0 +1,11 @@
+id: S04
+title: Change what's in my basket
+story: >
+  I add a couple of things, then change my mind about how many I want and take one out.
+acceptance_criteria:
+  - After adding one Speckled Mug and one Cast Iron Skillet, both appear in the basket and the
+    subtotal is £50.00.
+  - Changing the mug quantity to 3 makes its line £36.00 and the subtotal £74.00.
+  - If I browse elsewhere and come back to the basket, the quantity is still 3.
+  - Removing the skillet leaves only the mugs, with a subtotal of £36.00.
+  - Every time I press "add to basket" the item really is added.

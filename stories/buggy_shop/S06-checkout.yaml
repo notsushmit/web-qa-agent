@@ -1,0 +1,11 @@
+id: S06
+title: Place an order
+story: >
+  I sign up, put something in my basket and order it to my home address.
+acceptance_criteria:
+  - With two Speckled Mugs and standard delivery, the summary shows £24.00 for items, £3.95 delivery
+    and a £27.95 total.
+  - Choosing express delivery changes the delivery charge to £7.95.
+  - Standard delivery is free once items after discount come to £50.00 or more.
+  - A postcode written as "BS1 4DJ" is accepted.
+  - Placing the order shows a confirmation with an order number, and the basket is then empty.

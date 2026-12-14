@@ -1,0 +1,11 @@
+id: S01
+title: Browse the whole catalogue
+story: >
+  I want to look through everything Wrenfield sells, page by page, and narrow it down to one
+  category when I know what kind of thing I'm after.
+acceptance_criteria:
+  - The "Shop all" listing shows 30 products in alphabetical order, 8 to a page, over 4 pages.
+  - Moving forward through the pages shows every product exactly once, none missing or repeated.
+  - I can go back to the previous page, and there is no next link on the last page.
+  - Choosing the Garden category shows only the 6 garden products.
+  - Choosing Kitchen shows 9 products over 2 pages, and I stay in Kitchen when changing page.

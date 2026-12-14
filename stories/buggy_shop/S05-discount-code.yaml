@@ -1,0 +1,10 @@
+id: S05
+title: Use a discount code
+story: >
+  I have a discount code from a leaflet and want to see the money come off before I order.
+acceptance_criteria:
+  - With two Speckled Mugs and one Cast Iron Skillet (£62.00), WELCOME10 takes off £6.20.
+  - With the same basket, entering SAVE5 takes off £5.00 (it needs a subtotal of £30.00 or more).
+  - Only one code applies at a time; entering a new code replaces the old one.
+  - A made-up code is refused with a message and the total does not change.
+  - SAVE5 is refused on a basket under £30.00.

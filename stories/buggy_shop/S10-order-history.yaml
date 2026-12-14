@@ -1,0 +1,9 @@
+id: S10
+title: Look back at my orders
+story: >
+  After ordering a couple of times I want to check what I bought and what I paid.
+acceptance_criteria:
+  - My orders page lists every order I placed, newest first, and nobody else's.
+  - Each order's total matches the total shown when I placed it.
+  - Opening an order shows its items, quantities, discount, delivery charge and total.
+  - A new account shows that there are no orders yet.

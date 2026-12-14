@@ -1,0 +1,9 @@
+# Juice Shop shows a welcome dialog and a cookie banner on first load; both must be
+# dismissed before the page underneath can be used.
+id: J02
+title: Register and sign in
+story: >
+  I'm a new customer. I make an account and then sign in with it.
+acceptance_criteria:
+  - Registering with a new email, a password and a security question succeeds.
+  - Signing in with those details works and the account menu shows my email.

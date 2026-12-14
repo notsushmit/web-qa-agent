@@ -1,0 +1,9 @@
+id: S11
+title: Get around the shop
+story: >
+  I click around using the menu, the footer and the links on the home page, expecting each one to
+  take me somewhere sensible.
+acceptance_criteria:
+  - Every link in the header, footer and home page opens a working page matching its label.
+  - Each category link on the home page shows that category's products.
+  - The "Delivery & offers" page explains delivery charges and discount codes.

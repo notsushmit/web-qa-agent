@@ -1,0 +1,10 @@
+id: S09
+title: Sign out and back in
+story: >
+  I create an account, sign out, and later sign back in to carry on shopping.
+acceptance_criteria:
+  - After signing out, the header offers to sign in again.
+  - A wrong password is refused without saying whether the email exists.
+  - The right email and password sign me in.
+  - Things I put in my basket before signing in are still there afterwards.
+  - Going to checkout while signed out asks me to sign in first, then takes me to checkout.

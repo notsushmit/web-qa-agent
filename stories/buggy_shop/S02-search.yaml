@@ -1,0 +1,11 @@
+id: S02
+title: Search for a product
+story: >
+  I know roughly what I want, so I type it into the search box instead of browsing. I don't
+  bother with capital letters.
+acceptance_criteria:
+  - Searching for "mug" lists the Speckled Mug.
+  - Searching for "LINEN" or "linen" gives the same results.
+  - Searching for "baker's" finds the Baker's Linen Apron.
+  - Searching for something the shop doesn't sell, such as "bicycle", says nothing was found.
+  - I can open a product from the results.

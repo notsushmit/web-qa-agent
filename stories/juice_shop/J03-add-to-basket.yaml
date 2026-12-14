@@ -1,0 +1,9 @@
+# Juice Shop shows a welcome dialog and a cookie banner on first load; both must be
+# dismissed before the page underneath can be used.
+id: J03
+title: Add a product to the basket
+story: >
+  Signed in with a new account, I put a juice in my basket.
+acceptance_criteria:
+  - Adding a product shows a confirmation message.
+  - The basket count goes up.

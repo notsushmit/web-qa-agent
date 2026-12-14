@@ -1,0 +1,9 @@
+id: S07
+title: Get told when my checkout details are wrong
+story: >
+  If I mistype something on the checkout form, I want to be told before the order goes through.
+acceptance_criteria:
+  - Submitting an empty form points out each missing field and places no order.
+  - An email address such as "sam.example.com" or "sam@example" is rejected.
+  - A postcode such as "12345" is rejected.
+  - Whatever I already typed correctly is still filled in after an error.

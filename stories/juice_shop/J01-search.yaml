@@ -1,0 +1,9 @@
+# Juice Shop shows a welcome dialog and a cookie banner on first load; both must be
+# dismissed before the page underneath can be used.
+id: J01
+title: Search for a product
+story: >
+  I want to find apple juice using the search.
+acceptance_criteria:
+  - Searching for "apple" shows a product with "Apple" in its name.
+  - Opening that product shows its description and price.
