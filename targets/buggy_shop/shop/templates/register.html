@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create account</h1>
+<form action="/register" method="post" novalidate>
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ field("name", "Your name", data.name or "", errors, autocomplete="name") }}
+  {{ field("email", "Email address", data.email or "", errors, type="email", autocomplete="email") }}
+  {{ field("password", "Password", "", errors, type="password", autocomplete="new-password") }}
+  {{ field("confirm", "Confirm password", "", errors, type="password", autocomplete="new-password") }}
+  <p><button type="submit">Create account</button></p>
+</form>
+<p>Already have an account? <a href="/login{{ '?next=' ~ next if next }}">Sign in instead</a>.</p>
+{% endblock %}

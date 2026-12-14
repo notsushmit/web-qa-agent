@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+{% if error %}<p class="notice problem" role="alert">{{ error }}</p>{% endif %}
+<form action="/login" method="post">
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ field("email", "Email address", email, type="email", autocomplete="email") }}
+  {{ field("password", "Password", "", type="password", autocomplete="current-password") }}
+  <p><button type="submit">Sign in</button></p>
+</form>
+<p>New here? <a href="/register{{ '?next=' ~ next if next }}">Register for an account</a>.</p>
+{% endblock %}

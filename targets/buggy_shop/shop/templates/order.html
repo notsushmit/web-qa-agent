@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Order WF-{{ 1000 + order.id }}{% endblock %}
+{% block content %}
+<h1>Order WF-{{ 1000 + order.id }}</h1>
+<p class="muted">Placed on {{ order.placed_on }}</p>
+<table>
+  <caption>Items in this order</caption>
+  <thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Quantity</th><th scope="col">Line total</th></tr></thead>
+  <tbody>
+    {% for item in items %}
+    <tr><th scope="row">{{ item.name }}</th><td>{{ item.price|money }}</td><td>{{ item.qty }}</td><td>{{ (item.price * item.qty)|money }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<dl class="summary">
+  <div><dt>Items</dt><dd>{{ order.items|money }}</dd></div>
+  {% if order.discount %}<div><dt>Discount ({{ order.coupon }})</dt><dd>−{{ order.discount|money }}</dd></div>{% endif %}
+  <div><dt>Delivery ({{ order.method }})</dt><dd>{{ order.delivery|money if order.delivery else "Free" }}</dd></div>
+  <div class="total"><dt>Total</dt><dd>{{ order.total|money }}</dd></div>
+</dl>
+<h2>Delivering to</h2>
+<address>{{ order.name }}<br>{{ order.address }}<br>{{ order.city }}<br>{{ order.postcode }}</address>
+<p><a href="/orders">All my orders</a></p>
+{% endblock %}

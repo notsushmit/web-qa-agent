@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+{% if not query %}
+<h1>Search</h1>
+<p>Type a product name in the search box.</p>
+{% elif products %}
+<h1>Results for “{{ query }}”</h1>
+<p class="muted">{{ products|length }} found</p>
+{% include "_cards.html" %}
+{% else %}
+<h1>Nothing found for “{{ query }}”</h1>
+<p>Try another word, or <a href="/products">browse everything</a>.</p>
+{% endif %}
+{% endblock %}

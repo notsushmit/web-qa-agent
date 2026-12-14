@@ -1,0 +1,10 @@
+<ul class="grid">
+  {% for product in products %}
+  <li class="card">
+    <div class="swatch {{ product.category|lower }}" aria-hidden="true">{{ product.name[0] }}</div>
+    <h3><a href="/products/{{ product.slug }}">{{ product.name }}</a></h3>
+    <p class="price">{{ product.price|money }}</p>
+    {% if not product.in_stock %}<p class="muted">Out of stock</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

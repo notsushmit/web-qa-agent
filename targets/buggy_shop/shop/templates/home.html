@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Useful things, well made</h1>
+  <p>Kitchen, lighting, textiles and garden pieces chosen to last.</p>
+  <a class="button" href="/products">Browse the shop</a>
+</section>
+<h2>Shop by category</h2>
+<ul class="categories">
+  {% for name in categories %}<li><a href="/products?category={{ name }}">{{ name }}</a></li>{% endfor %}
+</ul>
+<h2>Favourites</h2>
+{% include "_cards.html" %}
+{% endblock %}

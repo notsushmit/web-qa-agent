@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<nav aria-label="Categories">
+  <ul class="categories">
+    <li><a href="/products" {% if not category %}aria-current="page"{% endif %}>All</a></li>
+    {% for name in categories %}
+    <li><a href="/products?category={{ name }}" {% if name == category %}aria-current="page"{% endif %}>{{ name }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+<p class="muted">{{ count }} products</p>
+{% include "_cards.html" %}
+{% set base = "/products?" ~ ("category=" ~ category ~ "&" if category else "") %}
+<nav class="pages" aria-label="Pagination">
+  {% if number > 1 %}<a href="{{ base }}page={{ number - 1 }}">Previous</a>{% endif %}
+  <span>Page {{ number }} of {{ pages }}</span>
+  {% if number < pages %}<a href="{{ base }}page={{ number + 1 }}">Next</a>{% endif %}
+</nav>
+{% endblock %}

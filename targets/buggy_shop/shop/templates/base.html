@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Homeware{% endblock %} · Wrenfield</title>
+  <link rel="stylesheet" href="/static/shop.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site">
+    <a class="brand" href="/">Wrenfield</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/products">Shop all</a></li>
+        <li><a href="/delivery">Delivery &amp; offers</a></li>
+      </ul>
+    </nav>
+    <form class="search" role="search" action="/search" method="get">
+      <label class="hidden" for="q">Search products</label>
+      <input id="q" name="q" type="search" placeholder="Search" value="{{ query or '' }}">
+      <button type="submit">Search</button>
+    </form>
+    <nav aria-label="Account">
+      <ul>
+        {% if user %}
+        <li><a href="/orders">My orders</a></li>
+        <li><form action="/logout" method="post"><button class="link" type="submit">Sign out</button></form></li>
+        {% else %}
+        <li><a href="/login">Sign in</a></li>
+        <li><a href="/register">Create account</a></li>
+        {% endif %}
+        <li><a href="/basket">Basket ({{ basket_count }})</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="content">
+    {% if flash and flash.message %}
+    <p class="notice {{ 'problem' if flash.is_error }}" role="{{ 'alert' if flash.is_error else 'status' }}">{{ flash.message }}</p>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site">
+    <nav aria-label="Footer">
+      <ul>
+        {% for name in categories %}<li><a href="/products?category={{ name }}">{{ name }}</a></li>{% endfor %}
+        <li><a href="/delivery">Delivery information</a></li>
+      </ul>
+    </nav>
+    <p>Wrenfield makes a small range of things for the home.</p>
+  </footer>
+</body>
+</html>

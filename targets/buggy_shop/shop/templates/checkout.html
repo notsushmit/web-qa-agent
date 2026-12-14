@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+{% if errors %}<p class="notice problem" role="alert">Please correct the {{ errors|length }} highlighted field{{ "s" if errors|length > 1 }}.</p>{% endif %}
+<form action="/checkout" method="post" novalidate>
+  <fieldset>
+    <legend>Delivery address</legend>
+    {{ field("name", "Full name", data.name, errors, autocomplete="name") }}
+    {{ field("email", "Email address", data.email, errors, type="email", autocomplete="email") }}
+    {{ field("address", "Address", data.address, errors, autocomplete="street-address") }}
+    {{ field("city", "Town or city", data.city, errors, autocomplete="address-level2") }}
+    {{ field("postcode", "Postcode", data.postcode, errors, autocomplete="postal-code") }}
+  </fieldset>
+  <fieldset>
+    <legend>Delivery method</legend>
+    {% for method, option in options.items() %}
+    <p><label>
+      <input type="radio" name="method" value="{{ method }}" {% if method == data.method %}checked{% endif %}
+        data-delivery="{{ option.delivery|money if option.delivery else 'Free' }}" data-total="{{ option.total|money }}">
+      {{ method|capitalize }}, {{ option.delivery|money if option.delivery else "Free" }}
+    </label></p>
+    {% endfor %}
+  </fieldset>
+  <h2>Order summary</h2>
+  <ul>{% for line in lines %}<li>{{ line.qty }} × {{ line.name }}, {{ (line.price * line.qty)|money }}</li>{% endfor %}</ul>
+  <dl class="summary" aria-live="polite">
+    <div><dt>Items</dt><dd>{{ totals.items|money }}</dd></div>
+    {% if totals.discount %}<div><dt>Discount</dt><dd>−{{ totals.discount|money }}</dd></div>{% endif %}
+    <div><dt>Delivery</dt><dd id="delivery">{{ totals.delivery|money if totals.delivery else "Free" }}</dd></div>
+    <div class="total"><dt>Total</dt><dd id="total">{{ totals.total|money }}</dd></div>
+  </dl>
+  <p><button type="submit">Place order</button></p>
+</form>
+<script src="/static/checkout.js"></script>
+{% endblock %}

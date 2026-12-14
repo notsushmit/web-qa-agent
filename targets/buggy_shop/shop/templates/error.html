@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+{% if code == 404 %}
+<h1>Page not found</h1>
+<p>We couldn't find that page.</p>
+{% else %}
+<h1>Something went wrong</h1>
+<p>Sorry, we couldn't complete that request.</p>
+{% endif %}
+<p><a href="/">Back to the home page</a></p>
+{% endblock %}

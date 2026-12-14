@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<p><a href="/products?category={{ product.category }}">Back to {{ product.category }}</a></p>
+<article class="product">
+  <div class="swatch large {{ product.category|lower }}" aria-hidden="true">{{ product.name[0] }}</div>
+  <div>
+    <h1>{{ product.name }}</h1>
+    <p class="price">{{ product.price|money }}</p>
+    <p>{{ product.description }}</p>
+    <p class="muted">{{ "In stock" if product.in_stock else "Out of stock" }}</p>
+    <form class="row" action="/basket/add" method="post">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <label for="qty">Quantity</label>
+      <input id="qty" name="qty" type="number" min="1" max="10" value="1" required {% if not product.in_stock %}disabled{% endif %}>
+      <button type="submit" {% if not product.in_stock %}disabled{% endif %}>Add to basket</button>
+    </form>
+  </div>
+</article>
+{% endblock %}

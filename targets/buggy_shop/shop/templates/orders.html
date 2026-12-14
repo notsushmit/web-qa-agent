@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+<h1>My orders</h1>
+{% if not orders %}
+<p>You haven't placed any orders yet.</p>
+{% else %}
+<table>
+  <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Total</th></tr></thead>
+  <tbody>
+    {% for order in orders %}
+    <tr><th scope="row"><a href="/orders/{{ order.id }}">WF-{{ 1000 + order.id }}</a></th><td>{{ order.placed_on }}</td><td>{{ order.total|money }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
