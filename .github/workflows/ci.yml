@@ -61,6 +61,14 @@ jobs:
       - name: Browser and worker tests (scripted, no LLM)
         if: matrix.target == 'buggy-shop'
         run: uv run pytest tests/e2e -m e2e
+      - name: Compiled Juice Shop test (no LLM)
+        if: matrix.target == 'juice-shop'
+        run: >
+          uv run pytest tests/compiled/juice_shop -m compiled -p no:cacheprovider
+          --output test-results/compiled --tracing retain-on-failure
+        env:
+          HEAL: "on"
+          HEAL_LLM: "off"
       - name: Replay recorded Juice Shop runs (no LLM)
         if: matrix.target == 'juice-shop'
         run: >
@@ -76,7 +84,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runs-${{ matrix.target }}
-          path: runs/
+          path: |
+            runs/
+            test-results/
           retention-days: 7
       - name: Stop target
         if: always()
@@ -117,6 +127,46 @@ jobs:
         with:
           name: runs-replay-buggy-shop
           path: runs/
+          retention-days: 7
+      - name: Stop target
+        if: always()
+        run: docker compose down -v
+
+  compiled-tests:
+    # Compiled Playwright tests with no flags and each cosmetic flag. HEAL=on, HEAL_LLM=off: the
+    # zero-LLM guard makes any model call fail the test, so a green job proves zero calls.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: uv run playwright install --with-deps chromium
+      - name: Compiled tests, no flags and each cosmetic flag
+        run: make compiled-cosmetic
+        env:
+          HEAL_LLM: "off"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs buggy-shop
+      - name: Upload heals and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compiled-tests
+          path: test-results/
           retention-days: 7
       - name: Stop target
         if: always()
