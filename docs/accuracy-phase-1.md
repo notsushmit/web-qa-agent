@@ -95,3 +95,24 @@ Summary: 10 of 12 correct after, 7 of 12 before. The remaining misses are one ag
 false alarm (S04, the model presses "Add to basket" twice) and one bug hidden by testing two bad
 inputs at once (S07+B02). Neither was tuned away; both are inputs for the Phase 3 judge and for
 Phase 4 scoring.
+
+## Follow-up: the S04 double add (Phase 2, Task 0)
+
+S04 with no flags failed in both batches because the agent added an item twice. Diagnosis from
+the recorded prompts:
+
+- The observation was complete. After the first click the prompt showed
+  `- status: Added 1 × Cast Iron Skillet to your basket.` and the header link changed to
+  `Basket (1)`. Nothing was trimmed on that page, and the transient-line filter
+  (`config/targets.toml`) applies only to Juice Shop. A test now guards this.
+- The repeat was deliberate. In every double add across both batches (five occurrences) the
+  model's own reason for the second click cites criterion 5, for example "Add another Speckled
+  Mug to satisfy criterion 5" and "Click Add to basket again to test criterion 5". Criterion 5
+  ("every time I press add to basket the item really is added") invites pressing again; doing it
+  while setting up criterion 1 (one mug, one skillet) breaks criterion 1's expected £50.00.
+  In the cosmetic run that passed, the model pressed twice only after criteria 1 to 4 were
+  checked.
+
+Outcome: a model behaviour, not an observation bug. No prompt change and no re-recording. The
+S04 no-flag result stays "no (agent caused failure)"; the Phase 3 judge should label such runs
+agent_error (fixture: tests/fixtures/judge/S04-none-double-add/).

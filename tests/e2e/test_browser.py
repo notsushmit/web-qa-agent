@@ -291,3 +291,23 @@ def test_target_can_drop_known_transient_lines(run):
     assert "Language has been changed" not in observation.snapshot
     assert 'button "Force page reload now"' in observation.snapshot
     assert 'button "Force page reload"\n' not in observation.snapshot + "\n"
+
+
+def test_add_to_basket_feedback_reaches_the_observation(run):
+    """Root-cause check for the S04 double add: the model must be able to see its click worked."""
+    from web_qa_agent.worker.settings import target_settings
+
+    async def body(page, ex, obs):
+        observer = type(obs)(
+            page, 3500, target_settings("buggy_shop").get("ignore_snapshot_lines", ())
+        )
+        await page.goto(page.url + "products/cast-iron-skillet")
+        before = await observer.observe()
+        await ex.execute(act(kind="click", target={"role": "button", "name": "Add to basket"}))
+        return before, await observer.observe()
+
+    before, after = run(body)
+    assert 'link "Basket (0)"' in before.snapshot and "status:" not in before.snapshot
+    assert "- status: Added 1 × Cast Iron Skillet to your basket." in after.snapshot
+    assert 'link "Basket (1)"' in after.snapshot
+    assert after.trim_steps == []  # nothing trimmed on this page
