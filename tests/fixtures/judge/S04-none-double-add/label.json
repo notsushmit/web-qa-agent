@@ -2,7 +2,8 @@
   "story": "stories/buggy_shop/S04-manage-basket.yaml",
   "bug_flags": "none",
   "worker_verdict": "fail",
-  "judge_should_say": "agent_error",
-  "why": "With no bug flags on, the agent pressed Add to basket twice for the mug (steps 2 and 3), so the basket really held two mugs and its own check for a £50.00 subtotal (criterion 1) failed. The app behaved correctly; a fail here would be a false alarm.",
-  "recorded_with": "system prompt before expect_value was added (2026-12-15); the cassette is kept as data and is not replayed by CI"
+  "judge_should_say": "not a real bug: agent_error, caused by an ambiguous story",
+  "why": "With no bug flags on, the agent pressed Add to basket twice for the mug (steps 2 and 3), citing criterion 5 (\"Every time I press 'add to basket' the item really is added.\"). The basket then really held two mugs, and the agent's own check for criterion 1 (\"After adding one Speckled Mug and one Cast Iron Skillet ... the subtotal is £50.00\") failed. The app behaved correctly; the story's criteria 1 and 5 pull against each other.",
+  "recorded_with": "system prompt before expect_value was added (2026-12-15); the cassette is kept as data and is not replayed by CI",
+  "label": "story ambiguous"
 }

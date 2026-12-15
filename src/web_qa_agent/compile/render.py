@@ -3,8 +3,10 @@
 import json
 import re
 import textwrap
+import tomllib
 
 from web_qa_agent.compile.source import RunSource, Step
+from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.testdata import make_test_data, value_template
 
 
@@ -48,9 +50,16 @@ def url_regex(path: str, anchor: bool) -> str:
     return f're.compile(r"{pattern}")'
 
 
+def overrides(story_id: str) -> dict:
+    """Notes from config/compile.toml for one story (test name, weak-test explanation)."""
+    with open(ROOT / "config" / "compile.toml", "rb") as handle:
+        return tomllib.load(handle).get(story_id, {})
+
+
 class Renderer:
     def __init__(self, source: RunSource):
         self.source = source
+        self.notes = overrides(source.story.id)
         self.data = make_test_data(source.story.id, source.seed)
         self.criteria = source.story.acceptance_criteria
         self.sidecar: dict[str, dict] = {}
@@ -155,6 +164,8 @@ class Renderer:
             "matching exactly one element (see web_qa_agent.heal). With HEAL=off this is plain",
             "Playwright.",
         ]
+        if self.notes.get("weak"):
+            header += ["", *self.notes["weak"].strip().splitlines()]
         if log:
             header += ["", "Clean-up applied when compiling:"] + [f"- {line}" for line in log]
         header.append('"""')
@@ -184,7 +195,8 @@ class Renderer:
         if uses_data:
             imports.append("from web_qa_agent.worker.testdata import TestData")
         lines = [*header, "", *imports, "", "pytestmark = pytest.mark.compiled", "", ""]
-        lines.append(f"def test_{name}({', '.join(params)}) -> None:")
+        test_name = self.notes.get("test_name") or f"test_{name}"
+        lines.append(f"def {test_name}({', '.join(params)}) -> None:")
         lines += [f"    {line}" if line else "" for line in body]
         return "\n".join(lines) + "\n"
 
@@ -193,5 +205,6 @@ class Renderer:
             "story": self.source.story.id,
             "source": self.source.origin,
             "bug_flags": self.source.bug_flags,
+            "weak_test": " ".join(self.notes["weak"].split()) if self.notes.get("weak") else None,
             "steps": dict(sorted(self.sidecar.items())),
         }

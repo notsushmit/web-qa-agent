@@ -13,14 +13,14 @@ Action set without `expect_value`; limiter at 100% of published RPM/TPM.
 | S02 | none | pass | pass | - | 19 | 19 (22) | 31594/881 | 3.5-flash-lite ×12, 3.1-flash-lite ×7 | 7 (3 errors, 4 skips) | yes |
 | S05 | none | pass | pass | - | 31 | 31 (31) | 62283/1534 | 3.5-flash-lite ×30, 3.1-flash-lite ×1 | 1 (0 errors, 1 skips) | yes |
 | S07 | none | pass | fail | - | 25 | 25 (26) | 45476/1164 | 3.5-flash-lite ×24, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | no (missing capability: no way to assert an input's value) |
-| S04 | none | pass | fail | - | 8 | 8 (8) | 13192/348 | 3.5-flash-lite ×8 | 0 (0 errors, 0 skips) | no (agent caused failure, would be a false alarm) |
+| S04 | none | pass | fail | - | 8 | 8 (8) | 13192/348 | 3.5-flash-lite ×8 | 0 (0 errors, 0 skips) | no (story ambiguous: criterion 5 invites a second add, which breaks criterion 1's £50.00; a fail here would be a false alarm) |
 | S02 | B05 | fail | fail | 2, 3 | 9 | 9 (9) | 13625/395 | 3.5-flash-lite ×9 | 0 (0 errors, 0 skips) | yes |
 | S02 | B07 | fail | fail | 3 | 10 | 10 (10) | 16138/449 | 3.5-flash-lite ×10 | 0 (0 errors, 0 skips) | yes |
 | S05 | B01 | fail | fail | 1 | 15 | 15 (16) | 26569/585 | 3.5-flash-lite ×14, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | yes |
 | S05 | B08 | fail | fail | 3 | 18 | 18 (19) | 32916/741 | 3.5-flash-lite ×17, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | yes |
 | S07 | B02 | fail | fail | 2 (partly) | 29 | 29 (29) | 52852/1342 | 3.5-flash-lite ×26, 3.1-flash-lite ×3 | 3 (0 errors, 3 skips) | no (partly covered: only tried sam.example.com, so B02 was missed; failed on criterion 4 for the missing-capability reason) |
-| S04 | B03 | fail | fail | 3 | 8 | 8 (9) | 13226/363 | 3.5-flash-lite ×7, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | no (right verdict, wrong reason: agent added the mug twice and failed criterion 1 before reaching criterion 3) |
-| S04 | C01+C05 | pass | fail | - | 9 | 9 (9) | 15054/428 | 3.5-flash-lite ×9 | 0 (0 errors, 0 skips) | no (agent caused failure, would be a false alarm; the renamed button itself was handled) |
+| S04 | B03 | fail | fail | 3 | 8 | 8 (9) | 13226/363 | 3.5-flash-lite ×7, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | no (right verdict, wrong reason; story ambiguous: the second add invited by criterion 5 failed criterion 1 before criterion 3 was reached) |
+| S04 | C01+C05 | pass | fail | - | 9 | 9 (9) | 15054/428 | 3.5-flash-lite ×9 | 0 (0 errors, 0 skips) | no (story ambiguous: second add invited by criterion 5 broke criterion 1; the renamed button itself was handled) |
 | J01 | none | pass | pass | - | 8 | 8 (9) | 14342/395 | 3.5-flash-lite ×7, 3.1-flash-lite ×1 | 1 (1 errors, 0 skips) | yes |
 
 Totals: 189 calls, 197 provider requests, 337267 input / 8625 output tokens
@@ -52,7 +52,7 @@ the committed cassettes were replaced as one set.
 | S02 | none | pass | pass | - | 18 | 18 (18) | 30046/795 | 3.5-flash-lite ×13, 3.1-flash-lite ×5 | 5 (0 errors, 5 skips) | yes |
 | S05 | none | pass | pass | - | 30 | 30 (30) | 64072/1559 | 3.5-flash-lite ×22, 3.1-flash-lite ×8 | 8 (0 errors, 8 skips) | yes (re-recorded after a client fix; the first attempt was an agent_error, see note) |
 | S07 | none | pass | pass | - | 30 | 30 (32) | 57430/1433 | 3.5-flash-lite ×19, 3.1-flash-lite ×11 | 11 (1 errors, 10 skips) | yes |
-| S04 | none | pass | fail | - | 13 | 13 (13) | 25348/586 | 3.5-flash-lite ×13 | 0 (0 errors, 0 skips) | no (agent caused failure, would be a false alarm: it added the skillet twice) |
+| S04 | none | pass | fail | - | 13 | 13 (13) | 25348/586 | 3.5-flash-lite ×13 | 0 (0 errors, 0 skips) | no (story ambiguous: it added the skillet twice for criterion 5, which broke criterion 1) |
 | S02 | B05 | fail | fail | 2, 3 | 9 | 9 (10) | 15575/454 | 3.5-flash-lite ×9 | 0 (0 errors, 0 skips) | yes |
 | S02 | B07 | fail | fail | 3 | 10 | 10 (10) | 16506/467 | 3.5-flash-lite ×10 | 0 (0 errors, 0 skips) | yes |
 | S05 | B01 | fail | fail | 1 | 19 | 19 (20) | 35643/881 | 3.5-flash-lite ×12, 3.1-flash-lite ×7 | 7 (1 errors, 6 skips) | yes |
@@ -92,7 +92,7 @@ Where the steps went:
 | J01-none | 5 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Summary: 10 of 12 correct after, 7 of 12 before. The remaining misses are one agent-caused
-false alarm (S04, the model presses "Add to basket" twice) and one bug hidden by testing two bad
+false alarm from an ambiguous story (S04: criterion 5 invites a second add) and one bug hidden by testing two bad
 inputs at once (S07+B02). Neither was tuned away; both are inputs for the Phase 3 judge and for
 Phase 4 scoring.
 
@@ -113,9 +113,15 @@ the recorded prompts:
   In the cosmetic run that passed, the model pressed twice only after criteria 1 to 4 were
   checked.
 
-Outcome: a model behaviour, not an observation bug. No prompt change and no re-recording. The
-S04 no-flag result stays "no (agent caused failure)"; the Phase 3 judge should label such runs
-agent_error (fixture: tests/fixtures/judge/S04-none-double-add/).
+Outcome: not an observation bug, and on review not simply a model mistake either. Criterion 5
+reads: "Every time I press "add to basket" the item really is added." The failing check in every
+double-add run was criterion 1's `expect_text '£50.00'` ("After adding one Speckled Mug and one
+Cast Iron Skillet, both appear in the basket and the subtotal is £50.00."). "Every time" invites
+pressing more than once, and the story does not say to verify criterion 1 first, so the two
+criteria conflict. These runs are labelled "story ambiguous" (four runs: S04 no flags in both
+batches, and S04 with B03 and with C01,C05 in the first batch). The story stays frozen. No prompt
+change and no re-recording. The Phase 3 judge must not call such a failure a real bug (fixture:
+tests/fixtures/judge/S04-none-double-add/).
 
 ## Follow-up: J01 did not search (found while compiling, Phase 2)
 

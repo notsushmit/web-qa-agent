@@ -2,6 +2,7 @@
  "story": "J01",
  "source": "tests/cassettes/juice_shop/J01-none.recorded.json",
  "bug_flags": "NONE",
+ "weak_test": "Weak test: it checks that Apple Juice (1000ml) is listed on the home page and that its details open. The recorded run never used search, so this does not test search (criterion 1). The criterion tags passed because the verdict rules do not check that a check is relevant to its criterion (DECISIONS.md 39).",
  "steps": {
   "step-01": {
    "kind": "click",

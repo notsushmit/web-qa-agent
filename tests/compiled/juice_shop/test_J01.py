@@ -5,18 +5,24 @@ Story: stories/juice_shop/J01-search.yaml; recorded with bug flags: none.
 Locators go through h.locator(...), which only steps in when a locator stops
 matching exactly one element (see web_qa_agent.heal). With HEAL=off this is plain
 Playwright.
+
+Weak test: it checks that Apple Juice (1000ml) is listed on the home page and that its details
+open. The recorded run never used search, so this does not test search (criterion 1). The
+criterion tags passed because the verdict rules do not check that a check is relevant to its
+criterion (DECISIONS.md 39).
 """
 
 import re
 
 import pytest
 from playwright.sync_api import Page, expect
+
 from web_qa_agent.heal import Healer
 
 pytestmark = pytest.mark.compiled
 
 
-def test_j01_search_for_a_product(page: Page, target_url: str, h: Healer) -> None:
+def test_j01_apple_juice_is_listed_and_its_page_opens(page: Page, target_url: str, h: Healer) -> None:
     page.goto(target_url + "/")
     h.locator("step-01", page.get_by_role("button", name="Close Welcome Banner", exact=True)).click()
     page.wait_for_url(re.compile(r"/#/$"))

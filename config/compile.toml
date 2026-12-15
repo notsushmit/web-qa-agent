@@ -1,0 +1,10 @@
+# Per-story notes the compiler applies on every compile. Use them to say plainly what a compiled
+# test really checks when that is less than its story asks; never to change steps.
+
+[J01]
+test_name = "test_j01_apple_juice_is_listed_and_its_page_opens"
+weak = """
+Weak test: it checks that Apple Juice (1000ml) is listed on the home page and that its details
+open. The recorded run never used search, so this does not test search (criterion 1). The
+criterion tags passed because the verdict rules do not check that a check is relevant to its
+criterion (DECISIONS.md 39)."""
