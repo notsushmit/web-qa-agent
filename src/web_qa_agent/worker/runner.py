@@ -1,5 +1,6 @@
 """Sets up a browser for one story, runs the worker and writes the run folder."""
 
+import contextlib
 import json
 import re
 import urllib.error
@@ -13,6 +14,7 @@ from web_qa_agent.browser import Executor, Observer
 from web_qa_agent.llm import LLMClient, build_client, load_config
 from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.loop import RunResult, Worker
+from web_qa_agent.worker.report import write_report
 from web_qa_agent.worker.settings import load_settings
 from web_qa_agent.worker.story import Story, load_story
 from web_qa_agent.worker.testdata import make_test_data
@@ -75,7 +77,16 @@ async def run_story(
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=not headed)
-        context = await browser.new_context(viewport={"width": 1280, "height": 900}, locale="en-GB")
+        viewport = {"width": 1280, "height": 900}
+        context = await browser.new_context(
+            viewport=viewport,
+            locale="en-GB",
+            record_video_dir=run_dir / "video",
+            record_video_size=viewport,
+        )
+        await context.tracing.start(
+            screenshots=True, snapshots=True, sources=True, title=f"{story.id} {story.title}"
+        )
         page = await context.new_page()
         executor = Executor(
             page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
@@ -94,12 +105,20 @@ async def run_story(
             config.limits.max_prompt_tokens,
             run_dir,
             write_step,
+            context.tracing,
         )
         try:
             result = await worker.run()
         finally:
             steps_file.close()
+            await context.tracing.stop(path=run_dir / "trace.zip")
+            video = page.video
             await context.close()
+            if video:
+                await video.save_as(run_dir / "video.webm")
+                await video.delete()
+            with contextlib.suppress(OSError):
+                (run_dir / "video").rmdir()
             await browser.close()
 
     verdict = result.to_dict()
@@ -112,4 +131,5 @@ async def run_story(
         test_data=data.as_dict(),
     )
     (run_dir / "verdict.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False))
+    write_report(run_dir, story, result, verdict)
     return result, run_dir

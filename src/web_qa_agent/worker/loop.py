@@ -57,12 +57,13 @@ class Worker:
         max_prompt_tokens: int,
         evidence_dir: Path | None = None,
         on_step=None,
+        tracing=None,
     ):
         self.story, self.page, self.executor, self.observer = story, page, executor, observer
         self.target_url, self.origin = target_url, origin(target_url)
         self.llm, self.settings, self.data = llm, settings, data
         self.max_prompt_tokens = max_prompt_tokens
-        self.evidence_dir, self.on_step = evidence_dir, on_step
+        self.evidence_dir, self.on_step, self.tracing = evidence_dir, on_step, tracing
         self.steps: list[dict] = []
         self.criteria: dict[int, list[int]] = {}
         self.typed_urls: set[str] = set()
@@ -197,7 +198,13 @@ class Worker:
                 full = self.executor._allowed(action.url)
                 if full:
                     self.typed_urls.add(full)
-            record = await self.executor.execute(action)
+            if self.tracing:  # one group per step makes the trace viewer easy to follow
+                await self.tracing.group(f"step {number}: {action.describe()}"[:200])
+            try:
+                record = await self.executor.execute(action)
+            finally:
+                if self.tracing:
+                    await self.tracing.group_end()
             step = {
                 "index": number,
                 "summary": action.describe(),

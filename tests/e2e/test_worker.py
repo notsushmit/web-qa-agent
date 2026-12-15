@@ -82,7 +82,13 @@ def test_scripted_story_passes_and_replays_identically(tmp_path):
     result, run_dir = run(tmp_path, "S02-search.yaml", recorder)
     assert result.verdict == "pass", (result.reason, result.steps[-1])
     assert sorted(result.criteria) == [1, 2, 3, 4, 5]
-    assert (run_dir / "verdict.json").exists()
+    for name in ("verdict.json", "trace.zip", "video.webm", "report.md", "steps.jsonl"):
+        assert (run_dir / name).stat().st_size > 0, name
+    import zipfile
+
+    assert any(n.endswith(".trace") for n in zipfile.ZipFile(run_dir / "trace.zip").namelist())
+    report = (run_dir / "report.md").read_text()
+    assert "**Verdict: pass**" in report and "| 5 |" in report and "step 16" in report
     lines = (run_dir / "steps.jsonl").read_text().splitlines()
     assert len(lines) == len(S02_SCRIPT)
     first = json.loads(lines[0])
@@ -110,6 +116,8 @@ def test_failed_check_is_a_fail_with_evidence(tmp_path):
     result, run_dir = run(tmp_path, "S02-search.yaml", llm)
     assert result.verdict == "fail" and result.evidence["step"] == 3
     assert (run_dir / result.evidence["screenshot"]).exists()
+    report = (run_dir / "report.md").read_text()
+    assert "## Evidence" in report and "not verified" in report
     assert result.evidence["url"].startswith("/search")
 
 
