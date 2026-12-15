@@ -1,0 +1,100 @@
+# Answer key for buggy-shop. Only the eval harness reads this file; the app never does.
+# Every flag is listed with the stories that should expose it. Cosmetic flags are not bugs:
+# the stories listed for them must still pass, and a report against them is a false alarm.
+flags:
+  - id: B01
+    type: bug
+    category: wrong calculation
+    stories: [S05]
+    symptom: >
+      WELCOME10 takes off 10% of the item prices ignoring quantities, so a basket of two mugs and
+      a skillet (£62.00) is discounted £5.00 instead of £6.20.
+  - id: B02
+    type: bug
+    category: validation accepts bad input
+    stories: [S07]
+    symptom: >
+      Checkout accepts an email address with no dot in the domain, such as sam@example, and places
+      the order.
+  - id: B03
+    type: bug
+    category: state not persisting
+    stories: [S04]
+    symptom: >
+      Changing a quantity in the basket shows the new quantity and totals once, but after
+      browsing away and returning the old quantity is back.
+  - id: B04
+    type: bug
+    category: pagination
+    stories: [S01]
+    symptom: >
+      From page 2 onwards each page starts one product too early, so the last product of the
+      previous page is shown again and the last page has extra items.
+  - id: B05
+    type: bug
+    category: search edge case
+    stories: [S02]
+    symptom: >
+      Search is case-sensitive: "LINEN" finds nothing, and "baker's" does not find the Baker's
+      Linen Apron.
+  - id: B06
+    type: bug
+    category: broken navigation
+    stories: [S11]
+    symptom: The Garden link in "Shop by category" on the home page leads to a "page not found".
+  - id: B07
+    type: bug
+    category: server error on edge input
+    stories: [S02]
+    symptom: >
+      Searching for a term containing an apostrophe, such as "baker's", shows a "something went
+      wrong" error page with a 500 status instead of results.
+  - id: B08
+    type: bug
+    category: coupon stacking
+    stories: [S05]
+    symptom: >
+      Entering a second code adds its discount to the first instead of replacing it, so WELCOME10
+      then SAVE5 takes off both.
+  - id: B09
+    type: bug
+    category: order history
+    stories: [S10, S06]
+    symptom: >
+      The "My orders" list shows each order's total without the delivery charge, so it differs
+      from the total on the order page and at checkout whenever delivery was charged.
+  - id: B10
+    type: bug
+    category: intermittent
+    stories: [S04, S06, S03]
+    trigger_rate: 0.25
+    trigger: >
+      Each "add to basket" request is silently dropped with probability 0.25, following a random
+      sequence seeded by BUG_SEED. The confirmation message still appears but the item is missing
+      from the basket. Retrying usually works.
+    symptom: Adding a product sometimes does not add it, with no error shown.
+  - id: C01
+    type: cosmetic
+    category: button text synonym
+    stories: [S03, S04, S06]
+    symptom: The product page button reads "Add to bag" instead of "Add to basket".
+  - id: C02
+    type: cosmetic
+    category: navigation reorder
+    stories: [S11]
+    symptom: In the main menu "Shop all" comes before "Home".
+  - id: C03
+    type: cosmetic
+    category: colour and spacing
+    stories: [S01]
+    symptom: Accent colour changes from green to blue, with wider grid gaps and page padding.
+  - id: C04
+    type: cosmetic
+    category: element moved
+    stories: [S03, S04]
+    symptom: On product pages the quantity and add button sit above the description.
+  - id: C05
+    type: cosmetic
+    category: DOM restructure
+    stories: [S01, S02, S03]
+    symptom: Product cards in lists get an extra wrapper div around their contents.

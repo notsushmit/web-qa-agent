@@ -7,7 +7,7 @@
 </section>
 <h2>Shop by category</h2>
 <ul class="categories">
-  {% for name in categories %}<li><a href="/products?category={{ name }}">{{ name }}</a></li>{% endfor %}
+  {% for name in categories %}<li><a href="{{ links[name] }}">{{ name }}</a></li>{% endfor %}
 </ul>
 <h2>Favourites</h2>
 {% include "_cards.html" %}

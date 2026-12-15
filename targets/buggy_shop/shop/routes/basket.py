@@ -8,6 +8,7 @@ from shop.web import Visitor, page, redirect
 
 router = APIRouter(prefix="/basket")
 MAX_QTY = 10
+INTERMITTENT_RATE = 0.25
 
 
 def parse_qty(raw: str) -> int | None:
@@ -28,10 +29,11 @@ def find_product(v: Visitor, product_id: int):
 
 @router.get("")
 def show(request: Request, v: Visitor = Depends(visitor, scope="function")):
-    lines = v.basket()
-    totals = pricing.totals(
-        v.coupon, [(x["price"], x["qty"]) for x in lines], "standard", v.has_ordered
-    )
+    lines = [dict(x) for x in v.basket()]
+    unsaved = v.flags.scratch.pop(v.token, {}) if v.flags.on("B03") else {}
+    for line in lines:
+        line["qty"] = unsaved.get(line["id"], line["qty"])
+    totals = v.price([(x["price"], x["qty"]) for x in lines])
     return page(v, request, "basket.html", lines=lines, totals=totals, coupon=v.coupon)
 
 
@@ -48,11 +50,12 @@ def add(
         v.flash(f"Choose a quantity from 1 to {MAX_QTY}.", error=True)
     else:
         token = v.ensure()
-        v.conn.execute(
-            "INSERT INTO cart_items VALUES (?, ?, ?) ON CONFLICT (token, product_id)"
-            " DO UPDATE SET qty = MIN(qty + excluded.qty, ?)",
-            (token, product_id, number, MAX_QTY),
-        )
+        if not (v.flags.on("B10") and v.flags.roll(INTERMITTENT_RATE)):
+            v.conn.execute(
+                "INSERT INTO cart_items VALUES (?, ?, ?) ON CONFLICT (token, product_id)"
+                " DO UPDATE SET qty = MIN(qty + excluded.qty, ?)",
+                (token, product_id, number, MAX_QTY),
+            )
         v.flash(f"Added {number} × {item['name']} to your basket.")
     return redirect(v, back)
 
@@ -66,10 +69,13 @@ def update(
     if number is None:
         v.flash(f"Choose a quantity from 1 to {MAX_QTY}.", error=True)
     else:
-        v.conn.execute(
-            "UPDATE cart_items SET qty = ? WHERE token = ? AND product_id = ?",
-            (number, v.token, product_id),
-        )
+        if v.flags.on("B03"):
+            v.flags.scratch.setdefault(v.token, {})[product_id] = number
+        else:
+            v.conn.execute(
+                "UPDATE cart_items SET qty = ? WHERE token = ? AND product_id = ?",
+                (number, v.token, product_id),
+            )
         v.flash(f"Updated {item['name']}.")
     return redirect(v, "/basket")
 
@@ -92,6 +98,9 @@ def coupon(code: str = Form(""), v: Visitor = Depends(visitor, scope="function")
     if problem:
         v.flash(problem, error=True)
     else:
-        v.set("coupon", code)
+        current, stored = v.coupon, code
+        if v.flags.on("B08") and current and code not in current.split(","):
+            stored = f"{current},{code}"
+        v.set("coupon", stored)
         v.flash(f"{code} applied.")
     return redirect(v, "/basket")

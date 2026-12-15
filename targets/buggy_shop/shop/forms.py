@@ -6,7 +6,7 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 POSTCODE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$", re.IGNORECASE)
 
 
-def checkout_errors(data: dict[str, str]) -> dict[str, str]:
+def checkout_errors(data: dict[str, str], loose_email: bool = False) -> dict[str, str]:
     required = {
         "name": "Enter your full name.",
         "email": "Enter your email address.",
@@ -15,7 +15,7 @@ def checkout_errors(data: dict[str, str]) -> dict[str, str]:
         "postcode": "Enter your postcode.",
     }
     errors = {field: message for field, message in required.items() if not data[field]}
-    if data["email"] and not EMAIL.match(data["email"]):
+    if data["email"] and not (EMAIL.match(data["email"]) or (loose_email and "@" in data["email"])):
         errors["email"] = "Enter a valid email address, like name@example.com."
     if data["postcode"] and not POSTCODE.match(data["postcode"]):
         errors["postcode"] = "Enter a valid UK postcode, like BS1 4DJ."

@@ -1,0 +1,9 @@
+.*
+!.dockerignore
+eval/
+stories/
+tests/
+docs/
+notes/
+src/
+*.md

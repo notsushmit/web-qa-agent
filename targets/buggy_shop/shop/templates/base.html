@@ -12,8 +12,13 @@
     <a class="brand" href="/">Wrenfield</a>
     <nav aria-label="Main">
       <ul>
+        {% if ui.shop_first %}
+        <li><a href="/products">Shop all</a></li>
+        <li><a href="/">Home</a></li>
+        {% else %}
         <li><a href="/">Home</a></li>
         <li><a href="/products">Shop all</a></li>
+        {% endif %}
         <li><a href="/delivery">Delivery &amp; offers</a></li>
       </ul>
     </nav>

@@ -15,7 +15,7 @@ FIELDS = ("name", "email", "address", "city", "postcode", "method")
 def checkout_page(v: Visitor, request: Request, data: dict, errors: dict, status: int = 200):
     lines = v.basket()
     priced = [(x["price"], x["qty"]) for x in lines]
-    options = {m: pricing.totals(v.coupon, priced, m, v.has_ordered) for m in pricing.DELIVERY}
+    options = {m: v.price(priced, m) for m in pricing.DELIVERY}
     return page(
         v,
         request,
@@ -64,11 +64,11 @@ def place(
         return redirect(v, "/login?next=/checkout")
     if not lines:
         return redirect(v, "/basket")
-    errors = forms.checkout_errors(data)
+    errors = forms.checkout_errors(data, loose_email=v.flags.on("B02"))
     if errors:
         return checkout_page(v, request, data, errors, 422)
     priced = [(x["price"], x["qty"]) for x in lines]
-    totals = pricing.totals(v.coupon, priced, data["method"], v.has_ordered)
+    totals = v.price(priced, data["method"])
     order_id = v.conn.execute(
         "INSERT INTO orders (user_id, placed_on, coupon, items, discount, delivery, total,"
         " name, email, address, city, postcode, method)"
@@ -101,7 +101,11 @@ def history(request: Request, v: Visitor = Depends(visitor, scope="function")):
     orders = v.conn.execute(
         "SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC", (v.user["id"],)
     ).fetchall()
-    return page(v, request, "orders.html", orders=orders)
+    shown = [dict(o) for o in orders]
+    if v.flags.on("B09"):
+        for order in shown:
+            order["total"] -= order["delivery"]
+    return page(v, request, "orders.html", orders=shown)
 
 
 @router.get("/orders/{order_id}")

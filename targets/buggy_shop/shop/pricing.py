@@ -27,12 +27,17 @@ def coupon_problem(code: str, items: int, has_ordered: bool) -> str | None:
     return "That code isn't recognised."
 
 
-def discount_for(code: str | None, lines: list[tuple[int, int]], has_ordered: bool) -> int:
-    """lines is a list of (unit price, quantity)."""
+def discount_for(
+    codes: str | None, lines: list[tuple[int, int]], has_ordered: bool, per_line: bool = False
+) -> int:
+    """codes is one code, or several joined by commas. lines is (unit price, quantity)."""
     items = sum(price * qty for price, qty in lines)
-    if not code or coupon_problem(code, items, has_ordered):
-        return 0
-    return (items + 5) // 10 if code == "WELCOME10" else 500
+    base = sum(price for price, _ in lines) if per_line else items
+    discount = 0
+    for code in (codes or "").split(","):
+        if code and not coupon_problem(code, items, has_ordered):
+            discount += (base + 5) // 10 if code == "WELCOME10" else 500
+    return discount
 
 
 def delivery_for(method: str, after_discount: int) -> int:
@@ -42,8 +47,12 @@ def delivery_for(method: str, after_discount: int) -> int:
 
 
 def totals(
-    code: str | None, lines: list[tuple[int, int]], method: str, has_ordered: bool
+    code: str | None,
+    lines: list[tuple[int, int]],
+    method: str,
+    has_ordered: bool,
+    per_line: bool = False,
 ) -> Totals:
     items = sum(price * qty for price, qty in lines)
-    discount = discount_for(code, lines, has_ordered)
+    discount = discount_for(code, lines, has_ordered, per_line)
     return Totals(items, discount, delivery_for(method, items - discount))

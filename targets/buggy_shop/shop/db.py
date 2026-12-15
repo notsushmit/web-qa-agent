@@ -42,6 +42,7 @@ def connect(path: Path):
 
 
 def seed(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.unlink(missing_ok=True)
     with connect(path) as conn:
         conn.executescript(SCHEMA)

@@ -8,6 +8,7 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from shop import pricing
 from shop.catalogue import CATEGORIES
 
 COOKIE = "session"
@@ -20,6 +21,7 @@ class Visitor:
 
     def __init__(self, conn: sqlite3.Connection, request: Request):
         self.conn = conn
+        self.flags = request.app.state.flags
         token = request.cookies.get(COOKIE, "")
         self.row = conn.execute("SELECT * FROM sessions WHERE token = ?", (token,)).fetchone()
         self.token = token if self.row else None
@@ -77,6 +79,12 @@ class Visitor:
             ).fetchone()
         )
 
+    def price(self, lines, method: str = "standard"):
+        """Totals for (unit price, quantity) lines using this visitor's code and history."""
+        return pricing.totals(
+            self.coupon, lines, method, self.has_ordered, per_line=self.flags.on("B01")
+        )
+
     def basket(self) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT p.*, c.qty FROM cart_items c JOIN products p ON p.id = c.product_id"
@@ -96,6 +104,12 @@ def page(visitor: Visitor, request: Request, name: str, status: int = 200, **con
         basket_count=sum(line["qty"] for line in visitor.basket()),
         flash=message,
         categories=CATEGORIES,
+        ui={
+            "buy_label": "Add to bag" if visitor.flags.on("C01") else "Add to basket",
+            "shop_first": visitor.flags.on("C02"),
+            "form_first": visitor.flags.on("C04"),
+            "wrapped": visitor.flags.on("C05"),
+        },
     )
     response = templates.TemplateResponse(request, name, context, status_code=status)
     return _with_cookie(visitor, response)

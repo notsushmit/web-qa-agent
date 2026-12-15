@@ -14,7 +14,7 @@
 </table>
 <dl class="summary">
   <div><dt>Items</dt><dd>{{ order.items|money }}</dd></div>
-  {% if order.discount %}<div><dt>Discount ({{ order.coupon }})</dt><dd>−{{ order.discount|money }}</dd></div>{% endif %}
+  {% if order.discount %}<div><dt>Discount ({{ order.coupon|replace(",", " + ") }})</dt><dd>−{{ order.discount|money }}</dd></div>{% endif %}
   <div><dt>Delivery ({{ order.method }})</dt><dd>{{ order.delivery|money if order.delivery else "Free" }}</dd></div>
   <div class="total"><dt>Total</dt><dd>{{ order.total|money }}</dd></div>
 </dl>

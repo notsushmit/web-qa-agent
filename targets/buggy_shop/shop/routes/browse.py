@@ -19,7 +19,10 @@ def home(request: Request, v: Visitor = Depends(visitor, scope="function")):
     featured = v.conn.execute(
         f"SELECT * FROM products WHERE name IN ({marks}) ORDER BY name", FEATURED
     ).fetchall()
-    return page(v, request, "home.html", products=featured)
+    links = {name: f"/products?category={name}" for name in CATEGORIES}
+    if v.flags.on("B06"):
+        links["Garden"] = "/collections/garden"
+    return page(v, request, "home.html", products=featured, links=links)
 
 
 @router.get("/products")
@@ -38,9 +41,10 @@ def listing(
     pages = ceil(count / PAGE_SIZE)
     if not 1 <= number <= pages:
         raise HTTPException(404)
+    offset = (number - 1) * PAGE_SIZE - (1 if number > 1 and v.flags.on("B04") else 0)
     products = v.conn.execute(
         f"SELECT * FROM products {where} ORDER BY name LIMIT ? OFFSET ?",
-        [*args, PAGE_SIZE, (number - 1) * PAGE_SIZE],
+        [*args, PAGE_SIZE, offset],
     ).fetchall()
     return page(
         v,
@@ -59,7 +63,15 @@ def listing(
 def search(request: Request, q: str = "", v: Visitor = Depends(visitor, scope="function")):
     term = q.strip()[:100]
     products = []
-    if term:
+    if term and "'" in term and v.flags.on("B07"):
+        raise RuntimeError("unterminated quoted string")
+    if term and v.flags.on("B05"):
+        products = v.conn.execute(
+            "SELECT * FROM products WHERE instr(name, ?1) > 0 OR instr(description, ?1) > 0"
+            " ORDER BY name",
+            (term,),
+        ).fetchall()
+    elif term:
         escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         products = v.conn.execute(
             "SELECT * FROM products WHERE name LIKE ?1 ESCAPE '\\'"
