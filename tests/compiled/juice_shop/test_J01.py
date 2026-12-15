@@ -16,7 +16,6 @@ import re
 
 import pytest
 from playwright.sync_api import Page, expect
-
 from web_qa_agent.heal import Healer
 
 pytestmark = pytest.mark.compiled

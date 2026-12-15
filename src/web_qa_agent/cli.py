@@ -64,6 +64,11 @@ def main(argv: list[str] | None = None) -> int:
     heals.add_argument("heals_file", type=Path)
     heals.add_argument("--dry-run", action="store_true", help="show the diff only")
 
+    evaluation = commands.add_parser(
+        "heal-eval", help="run compiled tests against cosmetic and bug flags (no LLM)"
+    )
+    evaluation.add_argument("--target", default="http://localhost:8100")
+
     listing = commands.add_parser("recorded-flags", help="flag sets that have recordings")
     listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -98,6 +103,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "compile":
         return compile_command(args)
+
+    if args.command == "heal-eval":
+        import json
+
+        from web_qa_agent.heal.evaluate import evaluate
+
+        report = evaluate(args.target)
+        for story, row in sorted(report["cells"].items()):
+            print(story, {flags: cell["class"] for flags, cell in row.items()})
+        print("LLM requests during evaluation:", report["llm_requests_during_eval"])
+        print(json.dumps(report["thresholds"]))
+        return 0
 
     if args.command == "apply-heals":
         from web_qa_agent.heal.apply import apply_heals

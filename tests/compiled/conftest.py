@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from web_qa_agent.heal import Healer
 from web_qa_agent.heal.guard import forbid_llm_calls
 from web_qa_agent.worker.testdata import TestData, fresh_test_data
