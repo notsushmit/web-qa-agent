@@ -148,8 +148,12 @@ class LLMClient:
                 if self.ledger.remaining(entry.name, entry.rpd) <= 0:
                     note("skip", entry, "daily quota used up")
                     continue
-                if needed > entry.tpm:
-                    note("skip", entry, f"request of ~{needed} tokens exceeds {entry.tpm} TPM")
+                if needed > self.limiter.tpm(entry):
+                    note(
+                        "skip",
+                        entry,
+                        f"request of ~{needed} tokens exceeds {self.limiter.tpm(entry)} usable TPM",
+                    )
                     continue
                 try:
                     attempts += 1
@@ -234,10 +238,10 @@ class LLMClient:
 _SHARED: dict[str, object] = {}
 
 
-def shared_limiter() -> RateLimiter:
+def shared_limiter(headroom: float = 1.0) -> RateLimiter:
     """One limiter per process, so parallel workers share the same limits."""
     if "limiter" not in _SHARED:
-        _SHARED["limiter"] = RateLimiter()
+        _SHARED["limiter"] = RateLimiter(headroom=headroom)
     return _SHARED["limiter"]
 
 
@@ -250,10 +254,11 @@ def build_client(
     cassette = Cassette(cassette_path) if cassette_path and mode != "live" else None
     if mode == "record" and cassette and cassette.interactions:
         cassette.interactions = []  # a new recording replaces the old one
+    config = config or load_config()
     return LLMClient(
-        config or load_config(),
+        config,
         default_providers(),
-        shared_limiter(),
+        shared_limiter(config.limits.rate_headroom),
         None if mode == "replay" else Ledger(),
         mode,
         cassette,

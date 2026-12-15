@@ -70,7 +70,7 @@ def test_worst_case_prompt_fits_the_smallest_model():
     snapshot = "- " + "x" * (limits.snapshot_token_budget * 4 - 2)
     tokens = prompt_tokens(build(snapshot, [step(n) for n in range(1, 40)]))
     assert tokens <= limits.max_prompt_tokens, tokens
-    assert tokens + gemma.max_output_tokens < gemma.tpm
+    assert tokens + gemma.max_output_tokens < gemma.tpm * limits.rate_headroom
 
 
 def test_page_errors_count_only_after_an_action_and_beyond_the_clean_baseline():

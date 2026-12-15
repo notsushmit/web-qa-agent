@@ -28,9 +28,16 @@ class Reservation:
 
 
 class RateLimiter:
-    def __init__(self, clock: Clock | None = None):
+    def __init__(self, clock: Clock | None = None, headroom: float = 1.0):
         self.clock = clock or Clock()
+        self.headroom = headroom
         self._windows: dict[str, _Window] = {}
+
+    def rpm(self, entry: ChainEntry) -> int:
+        return max(1, int(entry.rpm * self.headroom))
+
+    def tpm(self, entry: ChainEntry) -> int:
+        return max(1, int(entry.tpm * self.headroom))
 
     def _window(self, name: str) -> _Window:
         return self._windows.setdefault(name, _Window())
@@ -43,19 +50,20 @@ class RateLimiter:
 
     def wait_time(self, entry: ChainEntry, tokens: int) -> float:
         """Seconds until a call of `tokens` estimated tokens may start. inf if it never can."""
-        if tokens > entry.tpm:
+        rpm, tpm = self.rpm(entry), self.tpm(entry)
+        if tokens > tpm:
             return float("inf")
         window, now = self._window(entry.name), self.clock.monotonic()
         self._prune(window, now)
         waits = [window.blocked_until - now]
-        if len(window.requests) >= entry.rpm:
+        if len(window.requests) >= rpm:
             waits.append(window.requests[0] + WINDOW - now)
         used = sum(t for _, t in window.tokens)
-        if used + tokens > entry.tpm:
+        if used + tokens > tpm:
             freed = 0
             for moment, amount in window.tokens:
                 freed += amount
-                if used - freed + tokens <= entry.tpm:
+                if used - freed + tokens <= tpm:
                     waits.append(moment + WINDOW - now)
                     break
         return max(0.0, *waits)

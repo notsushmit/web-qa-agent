@@ -29,6 +29,7 @@ Actions ("kind"):
 - goto: url, a path on this site such as "/basket"
 - expect_visible: target; with "negate": true it requires that no such element is visible
 - expect_text: text, target optional (without target the whole page is searched); negate allowed
+- expect_value: target (a text box, combobox or similar field), value it must hold; negate allowed
 - expect_url: url, a part of the address such as "/search?q=mug"
 - done: when every criterion has a passing check; put any bug you noticed in "claimed_bug"
 

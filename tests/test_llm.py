@@ -69,7 +69,9 @@ def test_config_file_loads_with_the_expected_chain():
         "gemma-4-31b-it",
     ]
     gemma = config.chain[2]
-    assert config.limits.max_prompt_tokens + gemma.max_output_tokens < gemma.tpm
+    usable = gemma.tpm * config.limits.rate_headroom
+    assert config.limits.max_prompt_tokens + gemma.max_output_tokens < usable
+    assert config.limits.rate_headroom == 0.8
 
 
 def test_requests_per_minute_are_enforced(tmp_path):
@@ -320,3 +322,35 @@ def test_only_daily_quota_spends_an_entry_for_the_day(tmp_path):
     ask(client)
     assert ledger.snapshot()["entries"]["a"]["exhausted"] is True
     assert [m for m, _ in spent.calls] == ["a", "b", "b"]
+
+
+def test_headroom_scales_per_minute_limits_only(tmp_path):
+    clock = FakeClock()
+    limiter = RateLimiter(clock, headroom=0.8)
+    config = LLMConfig(
+        limits=Limits(max_prompt_tokens=9000, snapshot_token_budget=3500, rate_headroom=0.8),
+        retry=Retry(max_wait_seconds=120, max_passes=1),
+        chain=[entry("a", rpm=10, tpm=1_000, rpd=3)],
+    )
+    client = LLMClient(
+        config,
+        {"gemini": FakeProvider(tokens=(1, 1))},
+        limiter,
+        Ledger(tmp_path / "l.json", clock),
+        "live",
+        None,
+        clock,
+        random.Random(0),
+    )
+    for _ in range(3):
+        ask(client)
+    assert clock.t == 0  # 3 of 8 usable per minute
+    with pytest.raises(ChainExhausted, match="daily quota"):
+        ask(client)  # RPD is not scaled: 3 of 3 used
+    big = entry("b", rpm=100, tpm=1_000)
+    assert limiter.wait_time(big, 850) == float("inf")  # over 80% of TPM never fits
+    assert limiter.wait_time(big, 750) == 0
+    eight = entry("c", rpm=10)
+    for _ in range(8):
+        asyncio.run(limiter.acquire(eight, 1, 0))
+    assert asyncio.run(limiter.acquire(eight, 1, 0)) is None  # the ninth waits

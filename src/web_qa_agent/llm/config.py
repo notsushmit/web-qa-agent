@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_PATH = ROOT / "config" / "llm.toml"
@@ -26,6 +26,7 @@ class ChainEntry(BaseModel):
 class Limits(BaseModel):
     max_prompt_tokens: int
     snapshot_token_budget: int
+    rate_headroom: float = Field(0.8, gt=0, le=1)
 
 
 class Retry(BaseModel):

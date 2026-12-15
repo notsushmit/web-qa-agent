@@ -316,6 +316,13 @@ class Executor:
                 await expect(locator).not_to_contain_text(action.text, timeout=t)
             else:
                 await expect(locator).to_contain_text(action.text, timeout=t)
+        elif kind == "expect_value":
+            negated = ".not_" if action.negate else "."
+            record.code = f"expect({code}){negated}to_have_value({q(action.value)})"
+            if action.negate:
+                await expect(locator).not_to_have_value(action.value, timeout=t)
+            else:
+                await expect(locator).to_have_value(action.value, timeout=t)
         else:  # pragma: no cover - the schema forbids other kinds
             raise ValueError(kind)
         if kind not in EXPECTATIONS:

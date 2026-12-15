@@ -7,6 +7,9 @@
 max_prompt_tokens = 9000
 # Budget for the trimmed accessibility snapshot inside that prompt.
 snapshot_token_budget = 3500
+# The limiter uses this share of each entry's published RPM and TPM, leaving room for clock
+# drift and other use of the same project. Daily limits (RPD) are not scaled.
+rate_headroom = 0.8
 
 [retry]
 # Wait at most this long for a rate-limited entry before moving down the chain.

@@ -242,3 +242,35 @@ def test_within_needs_name_or_text():
 
     with pytest.raises(ValidationError, match="name or has_text"):
         act(kind="click", target={"role": "link", "name": "x"}, within={"role": "listitem"})
+
+
+def test_expect_value_checks_what_a_field_holds(run):
+    async def body(page, ex, obs):
+        box = {"role": "searchbox", "name": "Search products"}
+        return [
+            await ex.execute(act(kind="fill", target=box, value="mug")),
+            await ex.execute(act(kind="expect_value", target=box, value="mug", criterion=1)),
+            await ex.execute(act(kind="expect_value", target=box, value="cup", negate=True)),
+            await ex.execute(act(kind="expect_value", target=box, value="cup")),
+            await ex.execute(
+                act(kind="expect_value", target={"role": "textbox", "name": "Nope"}, value="x")
+            ),
+        ]
+
+    steps = run(body)
+    assert [s.status for s in steps] == ["ok", "ok", "ok", "failed", "locator_error"]
+    assert steps[1].code == (
+        'expect(page.get_by_role("searchbox", name="Search products", exact=True))'
+        '.to_have_value("mug")'
+    )
+    assert steps[2].code.endswith('.not_to_have_value("cup")')
+    assert "cup" in steps[3].message
+
+
+def test_expect_value_needs_target_and_value():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="expect_value needs"):
+        act(kind="expect_value", value="x")
+    with pytest.raises(ValidationError, match="expect_value needs value"):
+        act(kind="expect_value", target={"role": "textbox", "name": "Email"})

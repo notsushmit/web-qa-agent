@@ -18,11 +18,12 @@ Kind = Literal[
     "goto",
     "expect_visible",
     "expect_text",
+    "expect_value",
     "expect_url",
     "done",
 ]
-EXPECTATIONS = ("expect_visible", "expect_text", "expect_url")
-NEEDS_TARGET = ("click", "fill", "select", "check", "expect_visible")
+EXPECTATIONS = ("expect_visible", "expect_text", "expect_value", "expect_url")
+NEEDS_TARGET = ("click", "fill", "select", "check", "expect_visible", "expect_value")
 
 
 class Target(BaseModel):
@@ -62,7 +63,11 @@ class Action(BaseModel):
     reason: str = Field("", max_length=300, description="One short sentence: why this step")
     target: Target | None = None
     within: Within | None = None
-    value: str | None = Field(None, max_length=500, description="Text to fill or option to select")
+    value: str | None = Field(
+        None,
+        max_length=500,
+        description="fill: text to type; select: option; expect_value: value the field must hold",
+    )
     checked: bool = Field(True, description="check: true to tick, false to untick")
     key: str | None = Field(None, max_length=40, description="press: key name such as Enter")
     url: str | None = Field(None, max_length=500, description="goto: path; expect_url: part of URL")
@@ -76,7 +81,7 @@ class Action(BaseModel):
         problems = []
         if self.kind in NEEDS_TARGET and self.target is None:
             problems.append(f"{self.kind} needs target")
-        if self.kind in ("fill", "select") and self.value is None:
+        if self.kind in ("fill", "select", "expect_value") and self.value is None:
             problems.append(f"{self.kind} needs value")
         if self.kind == "press" and not self.key:
             problems.append("press needs key")
