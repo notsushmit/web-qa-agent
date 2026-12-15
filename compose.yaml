@@ -1,0 +1,27 @@
+name: web-qa-agent
+
+include:
+  - targets/juice_shop/compose.yaml
+
+services:
+  buggy-shop:
+    build:
+      context: .
+      dockerfile: targets/buggy_shop/Dockerfile
+    image: buggy-shop:dev
+    ports:
+      - "127.0.0.1:8100:8000"
+    environment:
+      BUG_FLAGS: ${BUG_FLAGS:-none}
+      BUG_SEED: ${BUG_SEED:-0}
+      TEST_HOOKS: ${TEST_HOOKS:-0}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s

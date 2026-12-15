@@ -13,7 +13,7 @@ uv sync
 ```
 
 ```bash
-uv run uvicorn shop.app:create_app --factory --app-dir targets/buggy_shop --port 8000
+uv run uvicorn shop.app:create_app --factory --app-dir targets/buggy_shop --port 8100
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8100>.
