@@ -10,6 +10,8 @@ LAST = ["Hartley", "Okafor", "Lindqvist", "Moreau", "Patel", "Kowalski", "Brenna
 
 @dataclass(frozen=True)
 class TestData:
+    __test__ = False  # not a pytest test class, despite the name
+
     name: str
     email: str
     password: str

@@ -23,6 +23,7 @@ class Healer:
         self.mode = os.environ.get("HEAL", "on").lower()
         self.output_dir = output_dir
         self.heals: list[dict] = []
+        self.llm_calls = 0
         self.fingerprints: dict[str, dict] = {}
 
     @classmethod
@@ -40,7 +41,7 @@ class Healer:
             from web_qa_agent.heal.fingerprint import fingerprint
 
             locator.first.wait_for(state="attached")
-            self.fingerprints[step_id] = fingerprint(locator)
+            self.fingerprints[step_id] = fingerprint(locator, self.step(step_id))
             return locator
         from web_qa_agent.heal.ladder import resolve
 

@@ -1,0 +1,22 @@
+# Self-healing for compiled tests. Tune these on the cosmetic flags (C01-C05), never on bugs.
+
+# How long the recorded locator may take to appear before healing is considered.
+wait_ms = 3000
+# A candidate must score at least this (0 to 1) ...
+threshold = 0.6
+# ... and beat the runner-up by at least this much.
+margin = 0.1
+# Most candidates to score per step.
+max_candidates = 60
+
+# Feature weights. Features that do not apply to a step (no label recorded, no `within`) are
+# left out and the rest renormalised.
+[weights]
+name = 0.25
+landmark = 0.15
+heading = 0.15
+within = 0.15
+label = 0.10
+text = 0.10
+index = 0.05
+tag = 0.05

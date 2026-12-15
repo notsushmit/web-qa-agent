@@ -13,7 +13,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Close Welcome Banner",
+    "tag": "button",
+    "label": "Close Welcome Banner",
+    "placeholder": "",
+    "text": "visibility_off Dismiss",
+    "landmark": {
+     "role": "dialog",
+     "name": ""
+    },
+    "heading": "https://owasp-juice.shop",
+    "index_on_page": 12,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-02": {
    "kind": "expect_text",
@@ -39,7 +56,27 @@
    "weak": [
     "container picked by text inside it"
    ],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Click for more information about the product",
+    "tag": "section",
+    "label": "Click for more information about the product",
+    "placeholder": "",
+    "text": "Apple Juice (1000ml)",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Company",
+    "index_on_page": 9,
+    "index_in_landmark": 0,
+    "within": {
+     "role": "article",
+     "has_text": "Apple Juice (1000ml)"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
   },
   "step-04": {
    "kind": "expect_text",

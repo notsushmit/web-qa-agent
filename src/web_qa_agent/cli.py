@@ -60,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
         help="generate only; nothing is accepted into tests/compiled",
     )
 
+    heals = commands.add_parser("apply-heals", help="update a compiled test from its heals.json")
+    heals.add_argument("heals_file", type=Path)
+    heals.add_argument("--dry-run", action="store_true", help="show the diff only")
+
     listing = commands.add_parser("recorded-flags", help="flag sets that have recordings")
     listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -94,6 +98,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "compile":
         return compile_command(args)
+
+    if args.command == "apply-heals":
+        from web_qa_agent.heal.apply import apply_heals
+
+        diff, notes = apply_heals(args.heals_file, write=not args.dry_run)
+        print(diff or "no changes")
+        for note in notes:
+            print(note)
+        return 0
 
     from web_qa_agent.worker.runner import reset_target, run_story
 

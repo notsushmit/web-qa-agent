@@ -13,7 +13,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Shop all",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Shop all",
+    "landmark": {
+     "role": "navigation",
+     "name": "Main"
+    },
+    "heading": "",
+    "index_on_page": 3,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-04": {
    "kind": "click",
@@ -30,7 +47,27 @@
    "weak": [
     "container picked by text inside it"
    ],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Cast Iron Skillet",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 18,
+    "index_in_landmark": 5,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
   },
   "step-05": {
    "kind": "click",
@@ -47,7 +84,27 @@
    "weak": [
     "container picked by text inside it"
    ],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": {
+     "role": "main",
+     "has_text": "Cast Iron Skillet"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
   },
   "step-06": {
    "kind": "click",
@@ -59,7 +116,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Shop all",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Shop all",
+    "landmark": {
+     "role": "navigation",
+     "name": "Main"
+    },
+    "heading": "",
+    "index_on_page": 3,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-10": {
    "kind": "click",
@@ -71,7 +145,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Next",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Next",
+    "landmark": {
+     "role": "navigation",
+     "name": "Pagination"
+    },
+    "heading": "Copper Measuring Cups",
+    "index_on_page": 21,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-11": {
    "kind": "click",
@@ -83,7 +174,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Next",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Next",
+    "landmark": {
+     "role": "navigation",
+     "name": "Pagination"
+    },
+    "heading": "Linen Pendant Shade",
+    "index_on_page": 22,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-12": {
    "kind": "click",
@@ -100,7 +208,27 @@
    "weak": [
     "container picked by text inside it"
    ],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Speckled Mug",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 18,
+    "index_in_landmark": 5,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
   },
   "step-13": {
    "kind": "fill",
@@ -112,7 +240,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "spinbutton",
+    "name": "Quantity",
+    "tag": "input",
+    "label": "Quantity",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-14": {
    "kind": "click",
@@ -124,7 +269,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-15": {
    "kind": "click",
@@ -136,7 +298,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "link",
+    "name": "Basket (3)",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Basket (3)",
+    "landmark": {
+     "role": "navigation",
+     "name": "Account"
+    },
+    "heading": "",
+    "index_on_page": 7,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-16": {
    "kind": "fill",
@@ -148,7 +327,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Discount code",
+    "tag": "input",
+    "label": "Discount code",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-17": {
    "kind": "click",
@@ -160,7 +356,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Apply code",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Apply code",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 5,
+    "index_in_landmark": 4,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-18": {
    "kind": "expect_text",
@@ -181,7 +394,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Discount code",
+    "tag": "input",
+    "label": "Discount code",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-20": {
    "kind": "click",
@@ -193,7 +423,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Apply code",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Apply code",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 5,
+    "index_in_landmark": 4,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-21": {
    "kind": "expect_text",
@@ -223,7 +470,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Discount code",
+    "tag": "input",
+    "label": "Discount code",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-24": {
    "kind": "click",
@@ -235,7 +499,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Apply code",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Apply code",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 5,
+    "index_in_landmark": 4,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-25": {
    "kind": "expect_text",
@@ -256,7 +537,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Remove Cast Iron Skillet",
+    "tag": "button",
+    "label": "Remove Cast Iron Skillet",
+    "placeholder": "",
+    "text": "Remove",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 2,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-27": {
    "kind": "fill",
@@ -268,7 +566,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Discount code",
+    "tag": "input",
+    "label": "Discount code",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-28": {
    "kind": "click",
@@ -280,7 +595,24 @@
     "within": null
    },
    "weak": [],
-   "fingerprint": {}
+   "fingerprint": {
+    "role": "button",
+    "name": "Apply code",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Apply code",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 3,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
   },
   "step-29": {
    "kind": "expect_text",

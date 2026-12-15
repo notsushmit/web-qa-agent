@@ -116,3 +116,13 @@ the recorded prompts:
 Outcome: a model behaviour, not an observation bug. No prompt change and no re-recording. The
 S04 no-flag result stays "no (agent caused failure)"; the Phase 3 judge should label such runs
 agent_error (fixture: tests/fixtures/judge/S04-none-double-add/).
+
+## Follow-up: J01 did not search (found while compiling, Phase 2)
+
+The recorded J01 run passed without using search. It closed the welcome banner and checked that
+the home page already shows "Apple Juice (1000ml)", then opened the product. The verdict rules
+accepted it because every criterion had a passing check, but criterion 1 ("Searching for
+'apple' shows a product with 'Apple' in its name") was not exercised as written. Treat the J01
+"pass" as weak: the check proves the product is listed, not that search works. The compiled
+J01 test inherits this. A later judge or a stricter rule (checks must follow the action the
+criterion names) should catch it.
