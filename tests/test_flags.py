@@ -217,3 +217,12 @@ def test_nothing_reveals_the_flags(tmp_path):
     for client in (plain, loaded):
         client.get("/search", params={"q": "baker's"})
         assert not tell_tales.search(client.get("/search", params={"q": "baker's"}).text)
+
+
+def test_order_date_can_be_pinned_only_with_test_hooks(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHOP_DATE", "2026-01-02")
+    for hooks, pinned in ((True, True), (False, False)):
+        client = signed_in(make(tmp_path / str(hooks), hooks=hooks))
+        add(client, "Speckled Mug")
+        page = client.post("/checkout", data=ADDRESS).text
+        assert ("Placed on 2026-01-02" in page) is pinned

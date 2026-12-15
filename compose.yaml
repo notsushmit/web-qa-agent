@@ -15,6 +15,7 @@ services:
       BUG_FLAGS: ${BUG_FLAGS:-none}
       BUG_SEED: ${BUG_SEED:-0}
       TEST_HOOKS: ${TEST_HOOKS:-0}
+      SHOP_DATE: ${SHOP_DATE:-}
     healthcheck:
       test:
         - CMD

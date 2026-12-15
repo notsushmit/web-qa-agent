@@ -31,6 +31,8 @@ def create_app(
     app.state.flags = flags or Flags.from_env()
     if test_hooks is None:
         test_hooks = os.environ.get("TEST_HOOKS") == "1"
+    # Recorded test runs need stable pages, so test hooks may pin the date shown on orders.
+    app.state.fixed_date = os.environ.get("SHOP_DATE") if test_hooks else None
     db.seed(app.state.db_path)
 
     @app.get("/static/shop.css")

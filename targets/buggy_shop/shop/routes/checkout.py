@@ -75,7 +75,7 @@ def place(
         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             user["id"],
-            date.today().isoformat(),
+            request.app.state.fixed_date or date.today().isoformat(),
             v.coupon if totals.discount else None,
             totals.items,
             totals.discount,
