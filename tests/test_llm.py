@@ -354,3 +354,15 @@ def test_headroom_scales_per_minute_limits_only(tmp_path):
     for _ in range(8):
         asyncio.run(limiter.acquire(eight, 1, 0))
     assert asyncio.run(limiter.acquire(eight, 1, 0)) is None  # the ninth waits
+
+
+def test_invalid_reply_without_capacity_to_repair_moves_down_the_chain(tmp_path):
+    provider = FakeProvider({"a": ["not json"]})
+    client, _, _ = make([entry("a", rpm=1), entry("b")], provider, tmp_path)
+    client.config.retry.max_wait_seconds = 5  # the repair would need a 60 s wait on "a"
+    result = ask(client)
+    assert result.metrics.model == "b" and not result.metrics.repaired
+    assert [e["detail"] for e in result.metrics.events if e["event"] == "skip"] == [
+        "no capacity to repair an invalid reply"
+    ]
+    assert [m for m, _ in provider.calls] == ["a", "b"]

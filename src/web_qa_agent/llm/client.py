@@ -181,7 +181,10 @@ class LLMClient:
                         attempts += 1
                         second = await self._attempt(entry, repair, schema, needed + 800)
                         if second is None:
-                            raise InvalidOutput("invalid reply and no capacity to retry") from None
+                            # This entry is rate-limited right now; ask the next one afresh.
+                            attempts -= 1
+                            note("skip", entry, "no capacity to repair an invalid reply")
+                            continue
                         totals.update(input=second.input_tokens, output=second.output_tokens)
                         try:
                             value, text, repaired = (

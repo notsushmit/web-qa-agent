@@ -15,7 +15,7 @@ from web_qa_agent.llm import LLMClient, build_client, load_config
 from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.loop import RunResult, Worker
 from web_qa_agent.worker.report import write_report
-from web_qa_agent.worker.settings import load_settings
+from web_qa_agent.worker.settings import load_settings, target_settings
 from web_qa_agent.worker.story import Story, load_story
 from web_qa_agent.worker.testdata import make_test_data
 
@@ -117,7 +117,11 @@ async def run_story(
             page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
         )
         await executor.install_guard(context)
-        observer = Observer(page, config.limits.snapshot_token_budget)
+        observer = Observer(
+            page,
+            config.limits.snapshot_token_budget,
+            target_settings(story.target).get("ignore_snapshot_lines", ()),
+        )
         worker = Worker(
             story,
             target_url,

@@ -274,3 +274,20 @@ def test_expect_value_needs_target_and_value():
         act(kind="expect_value", value="x")
     with pytest.raises(ValidationError, match="expect_value needs value"):
         act(kind="expect_value", target={"role": "textbox", "name": "Email"})
+
+
+def test_target_can_drop_known_transient_lines(run):
+    async def body(page, ex, obs):
+        await page.set_content(
+            "<h1>Shop</h1><div>Language has been changed to English</div>"
+            "<button>Force page reload</button><button>Force page reload now</button>"
+        )
+        observer = type(obs)(
+            page, 3500, ["^- text: Language has been changed to ", '^- button "Force page reload"$']
+        )
+        return await observer.observe()
+
+    observation = run(body)
+    assert "Language has been changed" not in observation.snapshot
+    assert 'button "Force page reload now"' in observation.snapshot
+    assert 'button "Force page reload"\n' not in observation.snapshot + "\n"

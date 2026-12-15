@@ -9,7 +9,7 @@
    "index": 1,
    "action": {
     "kind": "goto",
-    "reason": "Go to Shop all to find and add the items to the basket",
+    "reason": "Go to Shop all to find the items needed for the basket",
     "url": "/shop"
    },
    "status": "ok",
@@ -21,7 +21,7 @@
    "index": 2,
    "action": {
     "kind": "goto",
-    "reason": "Go to the home page since /shop returned 404",
+    "reason": "Go to the home page to start shopping properly",
     "url": "/"
    },
    "status": "ok",
@@ -32,8 +32,40 @@
   {
    "index": 3,
    "action": {
+    "kind": "goto",
+    "reason": "Go to the shop page to select items for the basket",
+    "url": "/shop"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/shop\")",
+   "locator": null,
+   "path_after": "/shop"
+  },
+  {
+   "index": 4,
+   "action": {
     "kind": "click",
-    "reason": "Click Shop all in the main navigation to find the required products",
+    "reason": "Navigate back to the home page to start shopping",
+    "target": {
+     "role": "link",
+     "name": "Back to the home page"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Back to the home page\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Back to the home page",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Navigate to the shop page to add items to the basket",
     "target": {
      "role": "link",
      "name": "Shop all"
@@ -50,27 +82,34 @@
    "path_after": "/products"
   },
   {
-   "index": 4,
+   "index": 6,
    "action": {
     "kind": "click",
-    "reason": "Click on Cast Iron Skillet to add it to the basket",
+    "reason": "Navigate to the Cast Iron Skillet product page to add it to the basket",
     "target": {
      "role": "link",
      "name": "Cast Iron Skillet"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
     }
    },
    "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Cast Iron Skillet\").get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
    "locator": {
     "role": "link",
     "name": "Cast Iron Skillet",
     "exact": true,
-    "within": null
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
    },
    "path_after": "/products/cast-iron-skillet"
   },
   {
-   "index": 5,
+   "index": 7,
    "action": {
     "kind": "click",
     "reason": "Add the Cast Iron Skillet to the basket",
@@ -90,62 +129,103 @@
    "path_after": "/products/cast-iron-skillet"
   },
   {
-   "index": 6,
-   "action": {
-    "kind": "goto",
-    "reason": "Go to Shop all to find Speckled Mug",
-    "url": "/products"
-   },
-   "status": "ok",
-   "code": "page.goto(BASE_URL + \"/products\")",
-   "locator": null,
-   "path_after": "/products"
-  },
-  {
-   "index": 7,
-   "action": {
-    "kind": "click",
-    "reason": "Click Next in pagination to find Speckled Mug",
-    "target": {
-     "role": "link",
-     "name": "Next"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
-   "locator": {
-    "role": "link",
-    "name": "Next",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products?page=2"
-  },
-  {
    "index": 8,
    "action": {
     "kind": "click",
-    "reason": "Click Next to go to page 3 to find Speckled Mug",
+    "reason": "Navigate to the shop page to add more items",
     "target": {
      "role": "link",
-     "name": "Next"
+     "name": "Shop all"
     }
    },
    "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
    "locator": {
     "role": "link",
-    "name": "Next",
+    "name": "Shop all",
     "exact": true,
     "within": null
    },
-   "path_after": "/products?page=3"
+   "path_after": "/products"
   },
   {
    "index": 9,
    "action": {
     "kind": "click",
-    "reason": "Click on Speckled Mug product link",
+    "reason": "Navigate to the Speckled Mug product page to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "status": "locator_error",
+   "code": null,
+   "locator": null,
+   "path_after": "/products"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "click",
+    "reason": "Navigate to the next page to find the Speckled Mug",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    },
+    "within": {
+     "role": "navigation",
+     "name": "Pagination"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"navigation\", name=\"Pagination\").get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": {
+     "role": "navigation",
+     "name": "Pagination"
+    }
+   },
+   "path_after": "/products?page=2"
+  },
+  {
+   "index": 11,
+   "action": {
+    "kind": "click",
+    "reason": "Navigate to the next page to find Speckled Mug",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    },
+    "within": {
+     "role": "navigation",
+     "name": "Pagination"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"navigation\", name=\"Pagination\").get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": {
+     "role": "navigation",
+     "name": "Pagination"
+    }
+   },
+   "path_after": "/products?page=3"
+  },
+  {
+   "index": 12,
+   "action": {
+    "kind": "click",
+    "reason": "Click on the Speckled Mug link to view its product page",
     "target": {
      "role": "link",
      "name": "Speckled Mug"
@@ -169,10 +249,31 @@
    "path_after": "/products/speckled-mug"
   },
   {
-   "index": 10,
+   "index": 13,
+   "action": {
+    "kind": "click",
+    "reason": "Change quantity of Speckled Mug to 2 before adding to basket",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity"
+    },
+    "value": "2"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"spinbutton\", name=\"Quantity\", exact=True).click()",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 14,
    "action": {
     "kind": "fill",
-    "reason": "Change quantity to 2 for Speckled Mug",
+    "reason": "Set the quantity of Speckled Mugs to 2",
     "target": {
      "role": "spinbutton",
      "name": "Quantity"
@@ -190,10 +291,10 @@
    "path_after": "/products/speckled-mug"
   },
   {
-   "index": 11,
+   "index": 15,
    "action": {
     "kind": "click",
-    "reason": "Add 2 Speckled Mugs to basket",
+    "reason": "Add two Speckled Mugs to the basket",
     "target": {
      "role": "button",
      "name": "Add to basket"
@@ -210,10 +311,10 @@
    "path_after": "/products/speckled-mug"
   },
   {
-   "index": 12,
+   "index": 16,
    "action": {
     "kind": "goto",
-    "reason": "Go to basket to apply discount codes",
+    "reason": "Go to the basket page to check discount codes and subtotals",
     "url": "/basket"
    },
    "status": "ok",
@@ -222,10 +323,10 @@
    "path_after": "/basket"
   },
   {
-   "index": 13,
+   "index": 17,
    "action": {
     "kind": "fill",
-    "reason": "Enter WELCOME10 discount code",
+    "reason": "Enter discount code WELCOME10 into the discount code textbox",
     "target": {
      "role": "textbox",
      "name": "Discount code"
@@ -243,10 +344,10 @@
    "path_after": "/basket"
   },
   {
-   "index": 14,
+   "index": 18,
    "action": {
     "kind": "click",
-    "reason": "Click apply code to apply WELCOME10",
+    "reason": "Click Apply code to apply WELCOME10 discount code",
     "target": {
      "role": "button",
      "name": "Apply code"
@@ -263,10 +364,10 @@
    "path_after": "/basket"
   },
   {
-   "index": 15,
+   "index": 19,
    "action": {
     "kind": "expect_text",
-    "reason": "Check criterion 1: WELCOME10 takes off £6.20 for a £62.00 basket",
+    "reason": "Check acceptance criterion 1: WELCOME10 should take off £6.20 for two Speckled Mugs and one Cast Iron Skillet (£62.00 subtotal)",
     "text": "−£6.20",
     "criterion": 1
    },

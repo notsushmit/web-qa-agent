@@ -1,0 +1,10 @@
+# Per-target observation settings. Keys are the story folder names under stories/.
+
+[juice_shop]
+# A notification shown on first load that disappears on its own after a few seconds. Whether it
+# is still on screen at a given step depends on timing, which would make recordings flaky, and
+# no story needs it. Lines matching these patterns are dropped from the snapshot.
+ignore_snapshot_lines = [
+  '^- text: Language has been changed to ',
+  '^- button "Force page reload"$',
+]

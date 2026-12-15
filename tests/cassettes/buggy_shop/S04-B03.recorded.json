@@ -3,59 +3,64 @@
  "bug_flags": "B03",
  "seed": "0",
  "verdict": "fail",
- "reason": "check failed: expect_text text='£50.00' [criterion 1]",
+ "reason": "check failed: expect_value spinbutton \"Quantity of Speckled Mug\" value='3' [criterion 3]",
  "steps": [
   {
    "index": 1,
    "action": {
     "kind": "click",
-    "reason": "Go to the Speckled Mug page to add it to the basket",
+    "reason": "Click on Shop all to find the items needed for the basket",
     "target": {
      "role": "link",
-     "name": "Speckled Mug"
+     "name": "Shop all"
     }
    },
    "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
    "locator": {
     "role": "link",
-    "name": "Speckled Mug",
+    "name": "Shop all",
     "exact": true,
     "within": null
    },
-   "path_after": "/products/speckled-mug"
+   "path_after": "/products"
   },
   {
    "index": 2,
    "action": {
     "kind": "click",
-    "reason": "Add the Speckled Mug to the basket",
+    "reason": "Click on Cast Iron Skillet to go to its product page",
     "target": {
-     "role": "button",
-     "name": "Add to basket"
+     "role": "link",
+     "name": "Cast Iron Skillet"
     },
-    "criterion": 5
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Cast Iron Skillet\").get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
    "locator": {
-    "role": "button",
-    "name": "Add to basket",
+    "role": "link",
+    "name": "Cast Iron Skillet",
     "exact": true,
-    "within": null
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
    },
-   "path_after": "/products/speckled-mug"
+   "path_after": "/products/cast-iron-skillet"
   },
   {
    "index": 3,
    "action": {
     "kind": "click",
-    "reason": "Add another Speckled Mug to satisfy criterion 5 about every add to basket",
+    "reason": "Click Add to basket to add the Cast Iron Skillet",
     "target": {
      "role": "button",
      "name": "Add to basket"
-    },
-    "criterion": 5
+    }
    },
    "status": "ok",
    "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
@@ -65,13 +70,13 @@
     "exact": true,
     "within": null
    },
-   "path_after": "/products/speckled-mug"
+   "path_after": "/products/cast-iron-skillet"
   },
   {
    "index": 4,
    "action": {
     "kind": "click",
-    "reason": "Go to the Shop all page to find the Cast Iron Skillet",
+    "reason": "Click Shop all to find the Speckled Mug",
     "target": {
      "role": "link",
      "name": "Shop all"
@@ -91,75 +96,281 @@
    "index": 5,
    "action": {
     "kind": "click",
-    "reason": "Go to the Cast Iron Skillet page to add it to the basket",
+    "reason": "Click on Speckled Mug to go to its product page",
     "target": {
      "role": "link",
-     "name": "Cast Iron Skillet"
+     "name": "Speckled Mug"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
     }
    },
-   "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
-   "locator": {
-    "role": "link",
-    "name": "Cast Iron Skillet",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products/cast-iron-skillet"
+   "status": "locator_error",
+   "code": null,
+   "locator": null,
+   "path_after": "/products"
   },
   {
    "index": 6,
    "action": {
     "kind": "click",
-    "reason": "Add the Cast Iron Skillet to the basket",
+    "reason": "Click on Speckled Mug to go to its product page",
     "target": {
-     "role": "button",
-     "name": "Add to basket"
-    },
-    "criterion": 5
+     "role": "link",
+     "name": "Speckled Mug"
+    }
    },
-   "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
-   "locator": {
-    "role": "button",
-    "name": "Add to basket",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products/cast-iron-skillet"
+   "status": "locator_error",
+   "code": null,
+   "locator": null,
+   "path_after": "/products"
   },
   {
    "index": 7,
    "action": {
     "kind": "click",
-    "reason": "Go to the basket to verify both items and subtotal of £50.00",
+    "reason": "Click on Next page to find the Speckled Mug",
     "target": {
      "role": "link",
-     "name": "Basket (3)"
-    },
-    "criterion": 1
+     "name": "Next"
+    }
    },
    "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Basket (3)\", exact=True).click()",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
    "locator": {
     "role": "link",
-    "name": "Basket (3)",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=2"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "click",
+    "reason": "Click Next page to find the Speckled Mug",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=3"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Speckled Mug to go to its product page",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Speckled Mug\").get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "click",
+    "reason": "Add Speckled Mug to basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "within": {
+     "role": "main",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"main\").filter(has_text=\"Speckled Mug\").get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": {
+     "role": "main",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 11,
+   "action": {
+    "kind": "click",
+    "reason": "Go to basket page to verify items and subtotal",
+    "target": {
+     "role": "link",
+     "name": "Basket (2)"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (2)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (2)",
     "exact": true,
     "within": null
    },
    "path_after": "/basket"
   },
   {
-   "index": 8,
+   "index": 12,
    "action": {
     "kind": "expect_text",
-    "reason": "Check acceptance criterion 1 for subtotal of £50.00",
+    "reason": "Check criterion 1 that both items appear in basket and subtotal is £50.00",
     "text": "£50.00",
     "criterion": 1
    },
-   "status": "failed",
+   "status": "ok",
    "code": "expect(page.locator(\"body\")).to_contain_text(\"£50.00\")",
    "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 13,
+   "action": {
+    "kind": "fill",
+    "reason": "Change the quantity of Speckled Mug to 3 to satisfy criterion 2",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity of Speckled Mug"
+    },
+    "value": "3",
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"spinbutton\", name=\"Quantity of Speckled Mug\", exact=True).fill(\"3\")",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity of Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 14,
+   "action": {
+    "kind": "click",
+    "reason": "Update the quantity of the Speckled Mug to 3 to trigger the subtotal recalculation",
+    "target": {
+     "role": "button",
+     "name": "Update Speckled Mug"
+    },
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Update Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Update Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 15,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Verify criterion 2: line total for mugs is £36.00 and subtotal is £74.00",
+    "text": "£74.00",
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"£74.00\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 16,
+   "action": {
+    "kind": "click",
+    "reason": "Browse elsewhere to satisfy criterion 3",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    },
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 17,
+   "action": {
+    "kind": "click",
+    "reason": "Return to the basket to verify the quantity is still 3 as per criterion 3",
+    "target": {
+     "role": "link",
+     "name": "Basket (2)"
+    },
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (2)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (2)",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 18,
+   "action": {
+    "kind": "expect_value",
+    "reason": "Verify criterion 3: the quantity of Speckled Mug is still 3 after returning to the basket",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity of Speckled Mug"
+    },
+    "value": "3",
+    "criterion": 3
+   },
+   "status": "failed",
+   "code": "expect(page.get_by_role(\"spinbutton\", name=\"Quantity of Speckled Mug\", exact=True)).to_have_value(\"3\")",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity of Speckled Mug",
+    "exact": true,
+    "within": null
+   },
    "path_after": "/basket"
   }
  ]

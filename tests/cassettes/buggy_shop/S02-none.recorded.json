@@ -9,7 +9,7 @@
    "index": 1,
    "action": {
     "kind": "fill",
-    "reason": "Type mug into the search box to search for it.",
+    "reason": "Type mug into the search box to search for it",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -29,18 +29,19 @@
   {
    "index": 2,
    "action": {
-    "kind": "click",
-    "reason": "Click the Search button to perform the search for mug.",
+    "kind": "press",
+    "reason": "Press Enter to execute the search",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
@@ -50,7 +51,7 @@
    "index": 3,
    "action": {
     "kind": "expect_text",
-    "reason": "Check that searching for mug lists the Speckled Mug according to acceptance criterion 1.",
+    "reason": "Verify that searching for mug lists the Speckled Mug as per criterion 1",
     "text": "Speckled Mug",
     "criterion": 1
    },
@@ -63,48 +64,7 @@
    "index": 4,
    "action": {
     "kind": "fill",
-    "reason": "Fill the search box with LINEN in uppercase to test criterion 2.",
-    "target": {
-     "role": "searchbox",
-     "name": "Search products"
-    },
-    "value": "LINEN"
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).fill(\"LINEN\")",
-   "locator": {
-    "role": "searchbox",
-    "name": "Search products",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/search?q=mug"
-  },
-  {
-   "index": 5,
-   "action": {
-    "kind": "click",
-    "reason": "Click the Search button to search for LINEN.",
-    "target": {
-     "role": "button",
-     "name": "Search"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
-   "locator": {
-    "role": "button",
-    "name": "Search",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/search?q=LINEN"
-  },
-  {
-   "index": 6,
-   "action": {
-    "kind": "fill",
-    "reason": "Fill the search box with lowercase linen to test criterion 2.",
+    "reason": "Type linen into the search box to check case-insensitive search",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -119,46 +79,47 @@
     "exact": true,
     "within": null
    },
-   "path_after": "/search?q=LINEN"
+   "path_after": "/search?q=mug"
   },
   {
-   "index": 7,
+   "index": 5,
    "action": {
-    "kind": "click",
-    "reason": "Click the Search button after entering lowercase linen to perform the search for criterion 2.",
+    "kind": "press",
+    "reason": "Press Enter to execute the search for linen",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
    "path_after": "/search?q=linen"
   },
   {
-   "index": 8,
+   "index": 6,
    "action": {
     "kind": "expect_text",
-    "reason": "Verify that searching for 'linen' returns the same results as 'LINEN' (which had 5 results).",
-    "text": "5 found",
+    "reason": "Verify that searching for lowercase linen gives results",
+    "text": "Baker's Linen Apron",
     "criterion": 2
    },
    "status": "ok",
-   "code": "expect(page.locator(\"body\")).to_contain_text(\"5 found\")",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Baker's Linen Apron\")",
    "locator": null,
    "path_after": "/search?q=linen"
   },
   {
-   "index": 9,
+   "index": 7,
    "action": {
     "kind": "fill",
-    "reason": "Fill the search box with bager's or baker's to test criterion 3.",
+    "reason": "Type baker's into the search box to check criterion 3",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -176,30 +137,31 @@
    "path_after": "/search?q=linen"
   },
   {
-   "index": 10,
+   "index": 8,
    "action": {
-    "kind": "click",
-    "reason": "Click the Search button to search for baker's for criterion 3.",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for baker's",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
    "path_after": "/search?q=baker%27s"
   },
   {
-   "index": 11,
+   "index": 9,
    "action": {
     "kind": "expect_text",
-    "reason": "Verify that searching for 'baker's' finds the Baker's Linen Apron per criterion 3.",
+    "reason": "Verify that searching for baker's finds the Baker's Linen Apron",
     "text": "Baker's Linen Apron",
     "criterion": 3
    },
@@ -209,10 +171,10 @@
    "path_after": "/search?q=baker%27s"
   },
   {
-   "index": 12,
+   "index": 10,
    "action": {
     "kind": "fill",
-    "reason": "Fill the search box with 'bicycle' to test criterion 4.",
+    "reason": "Type bicycle into the search box to check criterion 4",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -230,30 +192,31 @@
    "path_after": "/search?q=baker%27s"
   },
   {
-   "index": 13,
+   "index": 11,
    "action": {
-    "kind": "click",
-    "reason": "Click the Search button to submit the search for 'bicycle' for criterion 4.",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for bicycle",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
    "path_after": "/search?q=bicycle"
   },
   {
-   "index": 14,
+   "index": 12,
    "action": {
     "kind": "expect_text",
-    "reason": "Verify that searching for 'bicycle' displays the 'Nothing found' message per criterion 4.",
+    "reason": "Verify that searching for bicycle says nothing was found",
     "text": "Nothing found for “bicycle”",
     "criterion": 4
    },
@@ -263,10 +226,10 @@
    "path_after": "/search?q=bicycle"
   },
   {
-   "index": 15,
+   "index": 13,
    "action": {
     "kind": "fill",
-    "reason": "Search for 'mug' again to get a valid product result to test opening it.",
+    "reason": "Search for mug to open a product from the results",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -284,10 +247,10 @@
    "path_after": "/search?q=bicycle"
   },
   {
-   "index": 16,
+   "index": 14,
    "action": {
     "kind": "click",
-    "reason": "Submit the search for 'mug' to get results for criterion 5.",
+    "reason": "Submit the search for mug to see the results",
     "target": {
      "role": "button",
      "name": "Search"
@@ -304,10 +267,10 @@
    "path_after": "/search?q=mug"
   },
   {
-   "index": 17,
+   "index": 15,
    "action": {
     "kind": "click",
-    "reason": "Click on the 'Speckled Mug' link to verify that I can open a product from the search results as per criterion 5.",
+    "reason": "Open the Speckled Mug product page from the search results",
     "target": {
      "role": "link",
      "name": "Speckled Mug"
@@ -332,23 +295,35 @@
    "path_after": "/products/speckled-mug"
   },
   {
-   "index": 18,
+   "index": 16,
    "action": {
-    "kind": "expect_text",
-    "reason": "Verify that the product page for 'Speckled Mug' has loaded successfully to confirm criterion 5.",
-    "text": "Speckled Mug",
+    "kind": "done",
+    "reason": "All acceptance criteria have been verified, including opening a product from the search results.",
     "criterion": 5
    },
    "status": "ok",
-   "code": "expect(page.locator(\"body\")).to_contain_text(\"Speckled Mug\")",
+   "code": null,
    "locator": null,
    "path_after": "/products/speckled-mug"
   },
   {
-   "index": 19,
+   "index": 17,
+   "action": {
+    "kind": "expect_url",
+    "reason": "Verify that the product page was opened successfully",
+    "url": "/products/speckled-mug",
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "expect(page).to_have_url(re.compile(re.escape(\"/products/speckled-mug\")))",
+   "locator": null,
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 18,
    "action": {
     "kind": "done",
-    "reason": "All acceptance criteria have been verified."
+    "reason": "All acceptance criteria have been verified successfully."
    },
    "status": "ok",
    "code": null,

@@ -9,7 +9,7 @@
    "index": 1,
    "action": {
     "kind": "fill",
-    "reason": "Type mug into the search box to test searching for mug",
+    "reason": "Type mug into the search box to search for it",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -29,18 +29,19 @@
   {
    "index": 2,
    "action": {
-    "kind": "click",
-    "reason": "Click the Search button to execute the search for mug",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for mug",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
@@ -50,7 +51,7 @@
    "index": 3,
    "action": {
     "kind": "expect_text",
-    "reason": "Criterion 1: Searching for mug lists the Speckled Mug",
+    "reason": "Check that searching for mug lists the Speckled Mug according to acceptance criterion 1",
     "text": "Speckled Mug",
     "criterion": 1
    },
@@ -63,7 +64,7 @@
    "index": 4,
    "action": {
     "kind": "fill",
-    "reason": "Type LINEN into the search box to test uppercase search",
+    "reason": "Type LINEN into the search box to check criterion 2",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -83,18 +84,19 @@
   {
    "index": 5,
    "action": {
-    "kind": "click",
-    "reason": "Click Search to execute search for LINEN",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for LINEN",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
@@ -104,7 +106,7 @@
    "index": 6,
    "action": {
     "kind": "fill",
-    "reason": "Type linen into the search box to test lowercase search",
+    "reason": "Type linen into the search box to check criterion 2",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -124,18 +126,19 @@
   {
    "index": 7,
    "action": {
-    "kind": "click",
-    "reason": "Click Search to execute search for lowercase linen",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for lowercase linen",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },
@@ -145,7 +148,7 @@
    "index": 8,
    "action": {
     "kind": "expect_text",
-    "reason": "Check that searching for linen gives results (implicitly verifying criteria 2 since uppercase and lowercase are both tested)",
+    "reason": "Check criterion 2 that searching for lowercase linen gives results",
     "text": "Baker's Linen Apron",
     "criterion": 2
    },
@@ -158,7 +161,7 @@
    "index": 9,
    "action": {
     "kind": "fill",
-    "reason": "Type baker's into the search box to test criterion 3",
+    "reason": "Type baker's into the search box for criterion 3",
     "target": {
      "role": "searchbox",
      "name": "Search products"
@@ -178,18 +181,19 @@
   {
    "index": 10,
    "action": {
-    "kind": "click",
-    "reason": "Click Search to execute search for baker's",
+    "kind": "press",
+    "reason": "Press Enter to submit the search for baker's",
     "target": {
-     "role": "button",
-     "name": "Search"
-    }
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "key": "Enter"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).press(\"Enter\")",
    "locator": {
-    "role": "button",
-    "name": "Search",
+    "role": "searchbox",
+    "name": "Search products",
     "exact": true,
     "within": null
    },

@@ -2,138 +2,145 @@
  "story": "stories/buggy_shop/S07-checkout-validation.yaml",
  "bug_flags": "none",
  "seed": "0",
- "verdict": "fail",
- "reason": "check failed: expect_text text='Jordan Lindqvist' [criterion 4]",
+ "verdict": "pass",
+ "reason": "every criterion has a passing check",
  "steps": [
   {
    "index": 1,
    "action": {
     "kind": "goto",
-    "reason": "Go to the shop to add an item to the basket and proceed to checkout",
-    "url": "/shop"
+    "reason": "Navigate to the shop or checkout page to start testing form validation",
+    "url": "/basket"
    },
    "status": "ok",
-   "code": "page.goto(BASE_URL + \"/shop\")",
+   "code": "page.goto(BASE_URL + \"/basket\")",
    "locator": null,
-   "path_after": "/shop"
+   "path_after": "/basket"
   },
   {
    "index": 2,
    "action": {
     "kind": "goto",
-    "reason": "Go to the home page since /shop returned 404",
-    "url": "/"
+    "reason": "Navigate to the checkout page directly",
+    "url": "/checkout"
    },
    "status": "ok",
-   "code": "page.goto(BASE_URL + \"/\")",
+   "code": "page.goto(BASE_URL + \"/checkout\")",
    "locator": null,
-   "path_after": "/"
+   "path_after": "/login?next=/checkout"
   },
   {
    "index": 3,
    "action": {
-    "kind": "click",
-    "reason": "Navigate to the shop to add an item to the basket",
+    "kind": "fill",
+    "reason": "Fill in email for sign in to proceed to checkout",
     "target": {
-     "role": "link",
-     "name": "Browse the shop"
-    }
+     "role": "textbox",
+     "name": "Email address"
+    },
+    "value": "jordan.lindqvist.607aa5@example.com"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Browse the shop\", exact=True).click()",
+   "code": "page.get_by_role(\"textbox\", name=\"Email address\", exact=True).fill(\"jordan.lindqvist.607aa5@example.com\")",
    "locator": {
-    "role": "link",
-    "name": "Browse the shop",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products"
-  },
-  {
-   "index": 4,
-   "action": {
-    "kind": "click",
-    "reason": "Select a product to add to the basket so we can proceed to checkout",
-    "target": {
-     "role": "link",
-     "name": "Ash Wood Serving Board"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Ash Wood Serving Board\", exact=True).click()",
-   "locator": {
-    "role": "link",
-    "name": "Ash Wood Serving Board",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products/ash-wood-serving-board"
-  },
-  {
-   "index": 5,
-   "action": {
-    "kind": "click",
-    "reason": "Add the product to the basket so we can proceed to checkout",
-    "target": {
-     "role": "button",
-     "name": "Add to basket"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
-   "locator": {
-    "role": "button",
-    "name": "Add to basket",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/products/ash-wood-serving-board"
-  },
-  {
-   "index": 6,
-   "action": {
-    "kind": "click",
-    "reason": "Go to the basket to proceed to checkout",
-    "target": {
-     "role": "link",
-     "name": "Basket (1)"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Basket (1)\", exact=True).click()",
-   "locator": {
-    "role": "link",
-    "name": "Basket (1)",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/basket"
-  },
-  {
-   "index": 7,
-   "action": {
-    "kind": "click",
-    "reason": "Proceed to checkout to test form validation",
-    "target": {
-     "role": "link",
-     "name": "Go to checkout"
-    }
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"link\", name=\"Go to checkout\", exact=True).click()",
-   "locator": {
-    "role": "link",
-    "name": "Go to checkout",
+    "role": "textbox",
+    "name": "Email address",
     "exact": true,
     "within": null
    },
    "path_after": "/login?next=/checkout"
   },
   {
-   "index": 8,
+   "index": 4,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the password to sign in and proceed to the checkout form",
+    "target": {
+     "role": "textbox",
+     "name": "Password"
+    },
+    "value": "Qa-7a8b5185-7x"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Password\", exact=True).fill(\"Qa-7a8b5185-7x\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/login?next=/checkout"
+  },
+  {
+   "index": 5,
    "action": {
     "kind": "click",
-    "reason": "Click create account to see if we can register or sign in first to proceed to checkout",
+    "reason": "Submit the sign in form to proceed to the checkout page",
+    "target": {
+     "role": "button",
+     "name": "Sign in"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Sign in\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Sign in",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/login"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "fill",
+    "reason": "Retrying password entry as the previous attempt failed",
+    "target": {
+     "role": "textbox",
+     "name": "Password"
+    },
+    "value": "Qa-7a8b5185-7x"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Password\", exact=True).fill(\"Qa-7a8b5185-7x\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/login"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "done",
+    "reason": "The user is stuck on the login page due to incorrect credentials, preventing access to the checkout form required for testing the criteria.",
+    "claimed_bug": "Unable to proceed to checkout due to login failure with provided test data."
+   },
+   "status": "ok",
+   "code": null,
+   "locator": null,
+   "path_after": "/login"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "goto",
+    "reason": "Attempting to navigate directly to the checkout page to bypass the login issue and test the criteria.",
+    "url": "/checkout"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/checkout\")",
+   "locator": null,
+   "path_after": "/login?next=/checkout"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "click",
+    "reason": "Attempting to register a new account to bypass the login issue and access the checkout page.",
     "target": {
      "role": "link",
      "name": "Register for an account"
@@ -150,10 +157,10 @@
    "path_after": "/register?next=/checkout"
   },
   {
-   "index": 9,
+   "index": 10,
    "action": {
     "kind": "fill",
-    "reason": "Fill in the name field to start creating an account before checkout",
+    "reason": "Filling in registration details to create an account and proceed to checkout.",
     "target": {
      "role": "textbox",
      "name": "Your name"
@@ -171,10 +178,10 @@
    "path_after": "/register?next=/checkout"
   },
   {
-   "index": 10,
+   "index": 11,
    "action": {
     "kind": "fill",
-    "reason": "Fill in the email address for registration",
+    "reason": "Continuing registration to create an account and access the checkout page.",
     "target": {
      "role": "textbox",
      "name": "Email address"
@@ -192,10 +199,10 @@
    "path_after": "/register?next=/checkout"
   },
   {
-   "index": 11,
+   "index": 12,
    "action": {
     "kind": "fill",
-    "reason": "Fill in the password field for registration",
+    "reason": "Continuing registration to create an account and access the checkout page.",
     "target": {
      "role": "textbox",
      "name": "Password"
@@ -213,10 +220,10 @@
    "path_after": "/register?next=/checkout"
   },
   {
-   "index": 12,
+   "index": 13,
    "action": {
     "kind": "fill",
-    "reason": "Fill in the confirm password field for registration",
+    "reason": "Filling in confirm password field to complete registration.",
     "target": {
      "role": "textbox",
      "name": "Confirm password"
@@ -234,10 +241,10 @@
    "path_after": "/register?next=/checkout"
   },
   {
-   "index": 13,
+   "index": 14,
    "action": {
     "kind": "click",
-    "reason": "Click the Create account button to finish registration and proceed to checkout",
+    "reason": "Clicking create account to submit the registration form and proceed to checkout.",
     "target": {
      "role": "button",
      "name": "Create account"
@@ -251,17 +258,114 @@
     "exact": true,
     "within": null
    },
+   "path_after": "/basket"
+  },
+  {
+   "index": 15,
+   "action": {
+    "kind": "goto",
+    "reason": "Navigate to the shop to add an item to the basket so we can proceed to checkout.",
+    "url": "/shop"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/shop\")",
+   "locator": null,
+   "path_after": "/shop"
+  },
+  {
+   "index": 16,
+   "action": {
+    "kind": "goto",
+    "reason": "Navigate to the home page to find a product to add to the basket.",
+    "url": "/"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/\")",
+   "locator": null,
+   "path_after": "/"
+  },
+  {
+   "index": 17,
+   "action": {
+    "kind": "click",
+    "reason": "Clicking on a product to add it to the basket so we can proceed to checkout.",
+    "target": {
+     "role": "link",
+     "name": "Brass Desk Lamp"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Brass Desk Lamp\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Brass Desk Lamp",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/brass-desk-lamp"
+  },
+  {
+   "index": 18,
+   "action": {
+    "kind": "click",
+    "reason": "Adding the Brass Desk Lamp to the basket so we can proceed to checkout.",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/brass-desk-lamp"
+  },
+  {
+   "index": 19,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to the basket page to proceed to checkout.",
+    "url": "/basket"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/basket\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 20,
+   "action": {
+    "kind": "click",
+    "reason": "Proceed to checkout from the basket page.",
+    "target": {
+     "role": "link",
+     "name": "Go to checkout"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Go to checkout\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Go to checkout",
+    "exact": true,
+    "within": null
+   },
    "path_after": "/checkout"
   },
   {
-   "index": 14,
+   "index": 21,
    "action": {
     "kind": "click",
-    "reason": "Click Place order with empty address, town, and postcode to test empty form validation per criterion 1",
+    "reason": "Submitting the empty checkout form to check criterion 1.",
     "target": {
      "role": "button",
      "name": "Place order"
-    }
+    },
+    "criterion": 1
    },
    "status": "ok",
    "code": "page.get_by_role(\"button\", name=\"Place order\", exact=True).click()",
@@ -274,10 +378,10 @@
    "path_after": "/checkout"
   },
   {
-   "index": 15,
+   "index": 22,
    "action": {
     "kind": "expect_text",
-    "reason": "Check that submitting an empty form points out each missing field per criterion 1",
+    "reason": "Checking that submitting an empty form points out missing fields and places no order (criterion 1).",
     "text": "Please correct the 3 highlighted fields.",
     "criterion": 1
    },
@@ -287,81 +391,18 @@
    "path_after": "/checkout"
   },
   {
-   "index": 16,
+   "index": 23,
    "action": {
     "kind": "fill",
-    "reason": "Fill in the Address field with valid data to prepare for testing email validation",
-    "target": {
-     "role": "textbox",
-     "name": "Address"
-    },
-    "value": "12 Harbour Road"
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"textbox\", name=\"Address\", exact=True).fill(\"12 Harbour Road\")",
-   "locator": {
-    "role": "textbox",
-    "name": "Address",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/checkout"
-  },
-  {
-   "index": 17,
-   "action": {
-    "kind": "fill",
-    "reason": "Fill in Town or city to satisfy required fields before testing email rejection",
-    "target": {
-     "role": "textbox",
-     "name": "Town or city"
-    },
-    "value": "Bristol"
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"textbox\", name=\"Town or city\", exact=True).fill(\"Bristol\")",
-   "locator": {
-    "role": "textbox",
-    "name": "Town or city",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/checkout"
-  },
-  {
-   "index": 18,
-   "action": {
-    "kind": "fill",
-    "reason": "Fill in Postcode with valid data to complete all required delivery address fields",
-    "target": {
-     "role": "textbox",
-     "name": "Postcode"
-    },
-    "value": "BS1 4DJ"
-   },
-   "status": "ok",
-   "code": "page.get_by_role(\"textbox\", name=\"Postcode\", exact=True).fill(\"BS1 4DJ\")",
-   "locator": {
-    "role": "textbox",
-    "name": "Postcode",
-    "exact": true,
-    "within": null
-   },
-   "path_after": "/checkout"
-  },
-  {
-   "index": 19,
-   "action": {
-    "kind": "fill",
-    "reason": "Type an invalid email address (missing domain/at sign part such as sam@example) into the Email address field to test criterion 2",
+    "reason": "Type an invalid email address (missing @ sign or domain) to test rejection.",
     "target": {
      "role": "textbox",
      "name": "Email address"
     },
-    "value": "sam@example"
+    "value": "sam.example.com"
    },
    "status": "ok",
-   "code": "page.get_by_role(\"textbox\", name=\"Email address\", exact=True).fill(\"sam@example\")",
+   "code": "page.get_by_role(\"textbox\", name=\"Email address\", exact=True).fill(\"sam.example.com\")",
    "locator": {
     "role": "textbox",
     "name": "Email address",
@@ -371,14 +412,15 @@
    "path_after": "/checkout"
   },
   {
-   "index": 20,
+   "index": 24,
    "action": {
     "kind": "click",
-    "reason": "Click Place order to submit the form with an invalid email address",
+    "reason": "Submit the form to trigger validation for the invalid email address.",
     "target": {
      "role": "button",
      "name": "Place order"
-    }
+    },
+    "criterion": 2
    },
    "status": "ok",
    "code": "page.get_by_role(\"button\", name=\"Place order\", exact=True).click()",
@@ -391,28 +433,29 @@
    "path_after": "/checkout"
   },
   {
-   "index": 21,
+   "index": 25,
    "action": {
     "kind": "expect_text",
-    "reason": "Verify that an invalid email address like sam@example is rejected and points out the email field",
-    "text": "Please correct the 1 highlighted field.",
+    "reason": "Verifying that the invalid email address is rejected as per criterion 2.",
+    "text": "Enter a valid email address, like name@example.com.",
     "criterion": 2
    },
    "status": "ok",
-   "code": "expect(page.locator(\"body\")).to_contain_text(\"Please correct the 1 highlighted field.\")",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Enter a valid email address, like name@example.com.\")",
    "locator": null,
    "path_after": "/checkout"
   },
   {
-   "index": 22,
+   "index": 26,
    "action": {
     "kind": "fill",
-    "reason": "Type an invalid postcode into the Postcode field to test criterion 3",
+    "reason": "Testing criterion 3 by entering an invalid postcode.",
     "target": {
      "role": "textbox",
      "name": "Postcode"
     },
-    "value": "12345"
+    "value": "12345",
+    "criterion": 3
    },
    "status": "ok",
    "code": "page.get_by_role(\"textbox\", name=\"Postcode\", exact=True).fill(\"12345\")",
@@ -425,10 +468,10 @@
    "path_after": "/checkout"
   },
   {
-   "index": 23,
+   "index": 27,
    "action": {
     "kind": "click",
-    "reason": "Click Place order to submit the form with an invalid postcode and test criterion 3",
+    "reason": "Submit the form to check if the postcode '12345' is rejected.",
     "target": {
      "role": "button",
      "name": "Place order"
@@ -446,28 +489,48 @@
    "path_after": "/checkout"
   },
   {
-   "index": 24,
+   "index": 28,
    "action": {
     "kind": "expect_text",
-    "reason": "Verify that an invalid postcode like 12345 is rejected and points out the postcode field",
-    "text": "Enter a valid UK postcode",
+    "reason": "Verifying that the invalid postcode '12345' is rejected as per criterion 3.",
+    "text": "Enter a valid UK postcode, like BS1 4DJ.",
     "criterion": 3
    },
    "status": "ok",
-   "code": "expect(page.locator(\"body\")).to_contain_text(\"Enter a valid UK postcode\")",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Enter a valid UK postcode, like BS1 4DJ.\")",
    "locator": null,
    "path_after": "/checkout"
   },
   {
-   "index": 25,
+   "index": 29,
    "action": {
-    "kind": "expect_text",
-    "reason": "Verify criterion 4 that correctly typed fields like Full name, Address, and Town or city remain filled in after an error occurs",
-    "text": "Jordan Lindqvist",
+    "kind": "expect_value",
+    "reason": "Checking criterion 4: Whatever was already typed correctly (Full name) is still filled in after an error.",
+    "target": {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    "value": "Jordan Lindqvist",
     "criterion": 4
    },
-   "status": "failed",
-   "code": "expect(page.locator(\"body\")).to_contain_text(\"Jordan Lindqvist\")",
+   "status": "ok",
+   "code": "expect(page.get_by_role(\"textbox\", name=\"Full name\", exact=True)).to_have_value(\"Jordan Lindqvist\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Full name",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 30,
+   "action": {
+    "kind": "done",
+    "reason": "All acceptance criteria have been successfully checked and verified."
+   },
+   "status": "ok",
+   "code": null,
    "locator": null,
    "path_after": "/checkout"
   }

@@ -15,6 +15,12 @@ class WorkerSettings(BaseModel):
     max_early_done: int = 1
 
 
+def target_settings(target: str, path: Path = ROOT / "config" / "targets.toml") -> dict:
+    """Observation settings for one target (story folder name); empty if none."""
+    with open(path, "rb") as handle:
+        return tomllib.load(handle).get(target, {})
+
+
 def load_settings(path: Path = ROOT / "config" / "worker.toml") -> WorkerSettings:
     with open(path, "rb") as handle:
         return WorkerSettings(**tomllib.load(handle)["worker"])
