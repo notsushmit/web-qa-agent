@@ -1,0 +1,232 @@
+"""The worker loop: observe, ask the model for one action, run it, repeat.
+
+The verdict is decided here from evidence, never by the model:
+- pass: the model called done and every criterion has a passing check tagged with it
+- fail: a check failed, or the app showed an error (5xx, 404 on a navigation, uncaught error)
+- agent_error: out of steps, stuck on locators, invalid model output, or no model available
+"""
+
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from playwright.async_api import Page
+
+from web_qa_agent.browser.actions import EXPECTATIONS, Action
+from web_qa_agent.browser.executor import Executor, origin
+from web_qa_agent.browser.observe import Observation, Observer
+from web_qa_agent.browser.snapshot import trim_snapshot
+from web_qa_agent.llm import CassetteMiss, LLMAgentError, LLMClient
+from web_qa_agent.llm.tokens import estimate_tokens
+from web_qa_agent.worker.prompt import build_messages, prompt_tokens
+from web_qa_agent.worker.settings import WorkerSettings
+from web_qa_agent.worker.story import Story
+from web_qa_agent.worker.testdata import TestData
+
+
+@dataclass
+class RunResult:
+    verdict: str
+    reason: str
+    story: str
+    start_path: str
+    steps: list[dict]
+    criteria: dict[int, list[int]]
+    evidence: dict = field(default_factory=dict)
+    claimed_bug: str | None = None
+    llm: dict = field(default_factory=dict)
+    cassette_miss: bool = False
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+class Worker:
+    def __init__(
+        self,
+        story: Story,
+        target_url: str,
+        page: Page,
+        executor: Executor,
+        observer: Observer,
+        llm: LLMClient,
+        settings: WorkerSettings,
+        data: TestData,
+        max_prompt_tokens: int,
+        evidence_dir: Path | None = None,
+        on_step=None,
+    ):
+        self.story, self.page, self.executor, self.observer = story, page, executor, observer
+        self.target_url, self.origin = target_url, origin(target_url)
+        self.llm, self.settings, self.data = llm, settings, data
+        self.max_prompt_tokens = max_prompt_tokens
+        self.evidence_dir, self.on_step = evidence_dir, on_step
+        self.steps: list[dict] = []
+        self.criteria: dict[int, list[int]] = {}
+        self.typed_urls: set[str] = set()
+        self.notices: list[str] = []
+
+    def path(self, url: str) -> str:
+        """URLs in prompts and records are relative, so recordings work on any host."""
+        return url[len(self.origin) :] or "/" if url.startswith(self.origin) else url
+
+    def _scrub(self, text: str) -> str:
+        return text.replace(self.origin, "")
+
+    # Prompt -----------------------------------------------------------------------------------
+
+    def _messages(self, observation: Observation, number: int):
+        full, snapshot = self.settings.history_full_steps, observation.snapshot
+        for _ in range(4):
+            messages = build_messages(
+                self.story,
+                self.data,
+                self.steps,
+                observation,
+                self._scrub(snapshot),
+                self.path(observation.url),
+                number,
+                self.settings.max_steps,
+                set(self.criteria),
+                self.notices,
+                full,
+                [],
+            )
+            tokens = prompt_tokens(messages)
+            if tokens <= self.max_prompt_tokens:
+                break
+            if full > 1:
+                full = 1
+                continue
+            budget = max(200, estimate_tokens(snapshot) - (tokens - self.max_prompt_tokens) - 50)
+            snapshot = trim_snapshot(observation.raw, budget).text
+        return messages, tokens
+
+    # Run --------------------------------------------------------------------------------------
+
+    def _result(self, verdict: str, reason: str, **extra) -> RunResult:
+        return RunResult(
+            verdict=verdict,
+            reason=reason,
+            story=self.story.id,
+            start_path="/",
+            steps=self.steps,
+            criteria=self.criteria,
+            llm=self.llm.summary(),
+            **extra,
+        )
+
+    async def _evidence(self, message: str, step: int | None) -> dict:
+        evidence = {"message": self._scrub(message), "url": self.path(self.page.url), "step": step}
+        if self.evidence_dir:
+            self.evidence_dir.mkdir(parents=True, exist_ok=True)
+            shot = self.evidence_dir / f"failure-step-{step or 0}.png"
+            try:
+                await self.page.screenshot(path=shot, full_page=True)
+                evidence["screenshot"] = shot.name
+            except Exception as error:  # noqa: BLE001 - evidence is best effort
+                evidence["screenshot_error"] = str(error)[:200]
+        return evidence
+
+    def _value_ref(self, action: Action) -> str | None:
+        if action.value is None:
+            return None
+        return next((k for k, v in self.data.as_dict().items() if v == action.value), None)
+
+    async def run(self) -> RunResult:
+        await self.page.goto(self.target_url)
+        problems = early_done = 0
+        total = len(self.story.acceptance_criteria)
+        for number in range(1, self.settings.max_steps + 1):
+            observation = await self.observer.observe()
+            app_errors = observation.app_errors(self.typed_urls)
+            if app_errors:
+                last = self.steps[-1]["index"] if self.steps else None
+                return self._result(
+                    "fail",
+                    "the app showed an error",
+                    evidence=await self._evidence("; ".join(app_errors), last),
+                )
+            messages, tokens = self._messages(observation, number)
+            self.notices = []
+            try:
+                completion = await self.llm.complete(messages, Action)
+            except CassetteMiss as miss:
+                return self._result(
+                    "agent_error", f"replay cassette miss: {miss}", cassette_miss=True
+                )
+            except LLMAgentError as error:
+                return self._result("agent_error", f"LLM unavailable or invalid: {error}")
+            action = completion.value
+            if action.kind == "goto":
+                full = self.executor._allowed(action.url)
+                if full:
+                    self.typed_urls.add(full)
+            record = await self.executor.execute(action)
+            step = {
+                "index": number,
+                "summary": action.describe(),
+                "action": action.model_dump(exclude_none=True, exclude_defaults=True)
+                | {"kind": action.kind},
+                "result": record.to_dict()
+                | {
+                    "url_before": self.path(record.url_before),
+                    "url_after": self.path(record.url_after),
+                    "message": self._scrub(record.message),
+                },
+                "path_after": self.path(record.url_after),
+                "value_ref": self._value_ref(action),
+                "observation": {
+                    "path": self.path(observation.url),
+                    "title": observation.title,
+                    "snapshot_tokens": observation.snapshot_tokens,
+                    "original_tokens": observation.original_tokens,
+                    "trim_steps": observation.trim_steps,
+                },
+                "prompt_tokens": tokens,
+                "llm": asdict(completion.metrics),
+            }
+            del step["result"]["action"]
+            self.steps.append(step)
+            if self.on_step:
+                self.on_step(step)
+
+            if action.kind == "done":
+                missing = [i for i in range(1, total + 1) if i not in self.criteria]
+                if not missing:
+                    return self._result(
+                        "pass",
+                        "every criterion has a passing check",
+                        claimed_bug=action.claimed_bug,
+                    )
+                early_done += 1
+                if early_done > self.settings.max_early_done:
+                    return self._result(
+                        "agent_error",
+                        f"finished without checking criteria {missing}",
+                        claimed_bug=action.claimed_bug,
+                    )
+                self.notices.append(
+                    f"done was refused: criteria {missing} have no passing check yet"
+                )
+                continue
+
+            if record.status == "failed":
+                return self._result(
+                    "fail",
+                    f"check failed: {action.describe()}",
+                    evidence=await self._evidence(record.message, number),
+                )
+            if record.status == "ok":
+                problems = 0
+                if action.kind in EXPECTATIONS and action.criterion:
+                    if action.criterion <= total:
+                        self.criteria.setdefault(action.criterion, []).append(number)
+                    else:
+                        self.notices.append(f"there is no criterion {action.criterion}")
+                continue
+            problems += 1
+            if problems >= self.settings.max_locator_errors:
+                return self._result(
+                    "agent_error", f"{problems} failed actions in a row; last: {record.message}"
+                )
+        return self._result("agent_error", f"step budget of {self.settings.max_steps} used up")

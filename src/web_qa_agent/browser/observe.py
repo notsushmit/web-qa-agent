@@ -20,14 +20,23 @@ class Observation:
     console_errors: list[str] = field(default_factory=list)
     page_errors: list[str] = field(default_factory=list)
     http_errors: list[dict] = field(default_factory=list)
+    raw: str = field(default="", repr=False)
 
-    def app_errors(self) -> list[str]:
-        """Evidence that the app itself misbehaved, as opposed to the agent."""
+    def app_errors(self, ignore_navigation: set[str] | frozenset = frozenset()) -> list[str]:
+        """Evidence that the app itself misbehaved, as opposed to the agent.
+
+        A 404 on a URL the agent typed itself (goto) is the agent's mistake, so callers can
+        pass those URLs in `ignore_navigation`.
+        """
         found = [f"uncaught page error: {e}" for e in self.page_errors]
         for error in self.http_errors:
             if error["status"] >= 500:
                 found.append(f"HTTP {error['status']} from {error['method']} {error['url']}")
-            elif error["status"] == 404 and error["navigation"]:
+            elif (
+                error["status"] == 404
+                and error["navigation"]
+                and error["url"] not in ignore_navigation
+            ):
                 found.append(f"HTTP 404 on navigation to {error['url']}")
         return found
 
@@ -67,10 +76,28 @@ class Observer:
             # A page that never goes idle is still worth observing.
             with contextlib.suppress(PlaywrightTimeout):
                 await self.page.wait_for_load_state(state, timeout=timeout)
+        # Fading banners keep their place in the accessibility tree until the fade ends.
+        with contextlib.suppress(PlaywrightTimeout):
+            await self.page.wait_for_function(
+                "() => document.getAnimations().every(a => a.playState !== 'running')",
+                timeout=2_000,
+            )
+
+    async def _stable_snapshot(self, interval_ms: int = 250, limit_ms: int = 3000) -> str:
+        """Wait until two snapshots in a row agree, so closing dialogs and animations finish."""
+        body = self.page.locator("body")
+        current = await body.aria_snapshot()
+        for _ in range(limit_ms // interval_ms):
+            await self.page.wait_for_timeout(interval_ms)
+            again = await body.aria_snapshot()
+            if again == current:
+                break
+            current = again
+        return current
 
     async def observe(self) -> Observation:
         await self.settle()
-        raw = await self.page.locator("body").aria_snapshot()
+        raw = await self._stable_snapshot()
         trimmed = trim_snapshot(raw, self.budget)
         observation = Observation(
             url=self.page.url,
@@ -82,6 +109,7 @@ class Observer:
             console_errors=self._console[-5:],
             page_errors=self._page_errors[-5:],
             http_errors=self._http[-10:],
+            raw=raw,
         )
         self._console, self._page_errors, self._http = [], [], []
         return observation

@@ -51,6 +51,19 @@ def q(value) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def by_role(scope, target: Target) -> Locator:
+    """An empty name means the element has no accessible name: match on role alone."""
+    if target.name == "":
+        return scope.get_by_role(target.role)
+    return scope.get_by_role(target.role, name=target.name, exact=target.exact)
+
+
+def by_role_code(target: Target) -> str:
+    if target.name == "":
+        return f".get_by_role({q(target.role)})"
+    return f".get_by_role({q(target.role)}, name={q(target.name)}, exact={target.exact})"
+
+
 @dataclass
 class StepRecord:
     index: int
@@ -155,7 +168,7 @@ class Executor:
     async def resolve(self, target: Target, within: Within | None, wait: bool = True):
         """Exactly one element or a LocatorProblem. Waits for it to appear, never guesses."""
         scope, scope_info, scope_code = await self._scope(within)
-        locator = scope.get_by_role(target.role, name=target.name, exact=target.exact)
+        locator = by_role(scope, target)
         deadline = time.monotonic() + (self.timeout / 1000 if wait else 0)
         count = await locator.count()
         while count == 0 and time.monotonic() < deadline:
@@ -167,10 +180,7 @@ class Executor:
             "exact": target.exact,
             "within": scope_info,
         }
-        code = (
-            f"{scope_code}.get_by_role({q(target.role)}, name={q(target.name)}, "
-            f"exact={target.exact})"
-        )
+        code = scope_code + by_role_code(target)
         if count == 1:
             return locator, info, code
         if count == 0:
@@ -267,17 +277,14 @@ class Executor:
         if kind == "expect_visible" and action.negate:
             scope, scope_info, scope_code = await self._scope(action.within)
             target = action.target
-            locator = scope.get_by_role(target.role, name=target.name, exact=target.exact)
+            locator = by_role(scope, target)
             record.locator = {
                 "role": target.role,
                 "name": target.name,
                 "exact": target.exact,
                 "within": scope_info,
             }
-            code = (
-                f"{scope_code}.get_by_role({q(target.role)}, name={q(target.name)}, "
-                f"exact={target.exact})"
-            )
+            code = scope_code + by_role_code(target)
             record.code = f"expect({code}.filter(visible=True)).to_have_count(0)"
             await expect(locator.filter(visible=True)).to_have_count(0, timeout=self.timeout)
             return

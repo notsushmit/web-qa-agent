@@ -27,7 +27,9 @@ NEEDS_TARGET = ("click", "fill", "select", "check", "expect_visible")
 
 class Target(BaseModel):
     role: Role
-    name: str = Field(max_length=200, description="Accessible name as shown in the snapshot")
+    name: str = Field(
+        max_length=200, description='Accessible name as shown in the snapshot; "" if it has none'
+    )
     exact: bool = Field(True, description="false to match part of the name")
 
 

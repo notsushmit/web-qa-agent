@@ -1,0 +1,115 @@
+"""Sets up a browser for one story, runs the worker and writes the run folder."""
+
+import json
+import re
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+from web_qa_agent.browser import Executor, Observer
+from web_qa_agent.llm import LLMClient, build_client, load_config
+from web_qa_agent.llm.config import ROOT
+from web_qa_agent.worker.loop import RunResult, Worker
+from web_qa_agent.worker.settings import load_settings
+from web_qa_agent.worker.story import Story, load_story
+from web_qa_agent.worker.testdata import make_test_data
+
+RUNS = ROOT / "runs"
+CASSETTES = ROOT / "tests" / "cassettes"
+
+
+def flags_label(bug_flags: str | None) -> str:
+    label = (bug_flags or "none").upper().replace(" ", "")
+    return "none" if label in ("", "NONE") else label.replace(",", "+")
+
+
+def default_cassette(story: Story, bug_flags: str | None, seed: str) -> Path:
+    suffix = "" if seed == "0" else f"-seed{seed}"
+    return CASSETTES / story.target / f"{story.id}-{flags_label(bug_flags)}{suffix}.json"
+
+
+def reset_target(target_url: str) -> bool:
+    """Ask buggy-shop to restore its start-up state. False if the hook is not enabled."""
+    request = urllib.request.Request(target_url.rstrip("/") + "/_test/reset", method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status == 200
+    except urllib.error.URLError:
+        return False
+
+
+def new_run_dir(story: Story, bug_flags: str | None, root: Path = RUNS) -> Path:
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    base = root / f"{stamp}-{story.id}-{flags_label(bug_flags)}"
+    path, n = base, 1
+    while path.exists():
+        n += 1
+        path = Path(f"{base}-{n}")
+    path.mkdir(parents=True)
+    return path
+
+
+async def run_story(
+    story_path: Path,
+    target_url: str,
+    bug_flags: str | None = None,
+    seed: str = "0",
+    llm: LLMClient | None = None,
+    cassette: Path | None = None,
+    run_root: Path = RUNS,
+    headed: bool = False,
+) -> tuple[RunResult, Path]:
+    story = load_story(story_path)
+    settings, config = load_settings(), load_config()
+    llm = llm or build_client(cassette_path=cassette or default_cassette(story, bug_flags, seed))
+    run_dir = new_run_dir(story, bug_flags, run_root)
+    data = make_test_data(story.id, seed)
+    steps_file = (run_dir / "steps.jsonl").open("w")
+
+    def write_step(step: dict) -> None:
+        steps_file.write(json.dumps(step, ensure_ascii=False) + "\n")
+        steps_file.flush()
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=not headed)
+        context = await browser.new_context(viewport={"width": 1280, "height": 900}, locale="en-GB")
+        page = await context.new_page()
+        executor = Executor(
+            page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
+        )
+        await executor.install_guard(context)
+        observer = Observer(page, config.limits.snapshot_token_budget)
+        worker = Worker(
+            story,
+            target_url,
+            page,
+            executor,
+            observer,
+            llm,
+            settings,
+            data,
+            config.limits.max_prompt_tokens,
+            run_dir,
+            write_step,
+        )
+        try:
+            result = await worker.run()
+        finally:
+            steps_file.close()
+            await context.close()
+            await browser.close()
+
+    verdict = result.to_dict()
+    verdict.pop("steps")
+    verdict.update(
+        target=re.sub(r"//[^/]+", "//<target>", target_url, count=1),
+        bug_flags=flags_label(bug_flags),
+        seed=seed,
+        llm_mode=llm.mode,
+        test_data=data.as_dict(),
+    )
+    (run_dir / "verdict.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False))
+    return result, run_dir

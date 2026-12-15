@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test up down smoke
+.PHONY: setup lint fmt test e2e up down smoke budget
 
 setup:
 	uv sync
@@ -14,6 +14,14 @@ fmt:
 
 test:
 	uv run pytest
+
+# browser and worker tests with scripted actions; needs `make up` (BUG_FLAGS=none)
+e2e:
+	uv run pytest tests/e2e -m e2e
+
+# today's remaining LLM requests per model
+budget:
+	uv run web-qa-agent budget
 
 up:
 	docker compose up --build --wait -d
