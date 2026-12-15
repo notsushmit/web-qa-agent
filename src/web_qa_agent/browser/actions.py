@@ -37,7 +37,24 @@ class Within(BaseModel):
     """A container that narrows the search, such as the list item or row holding the element."""
 
     role: Role
-    name: str = Field(max_length=200, description="Its accessible name, or text inside it")
+    name: str | None = Field(None, max_length=200, description="The container's accessible name")
+    has_text: str | None = Field(
+        None, max_length=200, description="Text inside the container, such as a product name"
+    )
+
+    @model_validator(mode="after")
+    def _needs_something_to_match(self) -> "Within":
+        if not self.name and not self.has_text:
+            raise ValueError("within needs name or has_text")
+        return self
+
+    def describe(self) -> str:
+        parts = [self.role]
+        if self.name:
+            parts.append(f'"{self.name}"')
+        if self.has_text:
+            parts.append(f'containing "{self.has_text}"')
+        return " ".join(parts)
 
 
 class Action(BaseModel):
@@ -79,7 +96,7 @@ class Action(BaseModel):
         if self.target:
             parts.append(f'{self.target.role} "{self.target.name}"')
         if self.within:
-            parts.append(f'in {self.within.role} "{self.within.name}"')
+            parts.append(f"in {self.within.describe()}")
         for label in ("value", "key", "url", "text"):
             if getattr(self, label) is not None:
                 parts.append(f"{label}={getattr(self, label)!r}")

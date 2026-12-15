@@ -71,3 +71,29 @@ def test_worst_case_prompt_fits_the_smallest_model():
     tokens = prompt_tokens(build(snapshot, [step(n) for n in range(1, 40)]))
     assert tokens <= limits.max_prompt_tokens, tokens
     assert tokens + gemma.max_output_tokens < gemma.tpm
+
+
+def test_page_errors_count_only_after_an_action_and_beyond_the_clean_baseline():
+    import asyncio
+
+    from web_qa_agent.browser.observe import error_signature
+    from web_qa_agent.worker.loop import Worker
+    from web_qa_agent.worker.settings import WorkerSettings
+
+    worker = Worker(
+        STORY, "http://x", None, None, None, None, WorkerSettings(), make_test_data("S06"), 9000
+    )
+
+    async def baseline(url):
+        return {error_signature("TypeError: widget 17 is undefined")}
+
+    worker._baseline = baseline
+    errors = observation("- main")
+    errors.page_errors = ["TypeError: widget 4 is undefined", "Error: total is NaN"]
+
+    async def split():
+        return await worker._page_errors(errors)
+
+    assert asyncio.run(split()) == ([], errors.page_errors)  # first load: nothing counts
+    worker.steps.append({"index": 1})
+    assert asyncio.run(split()) == (["Error: total is NaN"], ["TypeError: widget 4 is undefined"])

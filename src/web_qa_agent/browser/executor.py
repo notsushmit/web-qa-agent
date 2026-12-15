@@ -127,28 +127,37 @@ class Executor:
 
     # Locators -------------------------------------------------------------------------------
 
-    def _scope_code(self, within: Within, mode: str) -> str:
-        if mode == "name":
-            return f"page.get_by_role({q(within.role)}, name={q(within.name)})"
-        return f"page.get_by_role({q(within.role)}).filter(has_text={q(within.name)})"
-
     async def _scope(self, within: Within | None) -> tuple[Page | Locator, dict | None, str]:
         if within is None:
             return self.page, None, "page"
-        by_name = self.page.get_by_role(within.role, name=within.name)
-        count = await by_name.count()
-        mode, scope = "name", by_name
-        if count == 0:
-            mode, scope = "text", self.page.get_by_role(within.role).filter(has_text=within.name)
-            count = await scope.count()
+        scope, code = self.page.get_by_role(within.role), f"page.get_by_role({q(within.role)}"
+        if within.name:
+            scope = self.page.get_by_role(within.role, name=within.name)
+            code += f", name={q(within.name)}"
+        code += ")"
+        if within.has_text:
+            scope = scope.filter(has_text=within.has_text)
+            code += f".filter(has_text={q(within.has_text)})"
+        count = await scope.count()
         if count != 1:
             options = await self._describe(self.page.get_by_role(within.role), 10)
             raise LocatorProblem(
-                f'within {within.role} "{within.name}" matched {count} elements, need exactly 1',
-                options,
+                f"within {within.describe()} matched {count} elements, need exactly 1", options
             )
-        info = {"role": within.role, "name": within.name, "mode": mode}
-        return scope, info, self._scope_code(within, mode)
+        return scope, within.model_dump(exclude_none=True), code
+
+    @staticmethod
+    def _info(target: Target, scope_info: dict | None) -> dict:
+        info = {
+            "role": target.role,
+            "name": target.name,
+            "exact": target.exact,
+            "within": scope_info,
+        }
+        if target.name == "":
+            # Matched on role alone: Phase 2 should treat this locator as weak.
+            info["role_only"] = True
+        return info
 
     async def _describe(self, locator: Locator, limit: int) -> list[str]:
         """Short descriptions of matching elements, with their container for disambiguation."""
@@ -174,12 +183,7 @@ class Executor:
         while count == 0 and time.monotonic() < deadline:
             await self.page.wait_for_timeout(100)
             count = await locator.count()
-        info = {
-            "role": target.role,
-            "name": target.name,
-            "exact": target.exact,
-            "within": scope_info,
-        }
+        info = self._info(target, scope_info)
         code = scope_code + by_role_code(target)
         if count == 1:
             return locator, info, code
@@ -187,7 +191,7 @@ class Executor:
             similar = await self._describe(scope.get_by_role(target.role), 15)
             raise LocatorProblem(
                 f'no {target.role} named "{target.name}" found'
-                + (f' inside {within.role} "{within.name}"' if within else ""),
+                + (f" inside {within.describe()}" if within else ""),
                 similar,
                 count=0,
             )
@@ -278,12 +282,7 @@ class Executor:
             scope, scope_info, scope_code = await self._scope(action.within)
             target = action.target
             locator = by_role(scope, target)
-            record.locator = {
-                "role": target.role,
-                "name": target.name,
-                "exact": target.exact,
-                "within": scope_info,
-            }
+            record.locator = self._info(target, scope_info)
             code = scope_code + by_role_code(target)
             record.code = f"expect({code}.filter(visible=True)).to_have_count(0)"
             await expect(locator.filter(visible=True)).to_have_count(0, timeout=self.timeout)

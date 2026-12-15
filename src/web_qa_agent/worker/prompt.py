@@ -14,8 +14,10 @@ the current page as an accessibility tree. Reply with exactly ONE action as a JS
 
 Aim at elements by role and accessible name exactly as they appear in the page tree, for
 example {"role": "button", "name": "Add to basket"}. Set "exact": false to match part of a name.
-If several elements match, add "within": the role and name (or some text inside it) of the
-container holding the one you mean, such as a listitem, row, form or navigation.
+If an element has no name, use "name": "". If several elements match, add "within" to name the
+container holding the one you mean: {"role": "navigation", "name": "Footer"} for a named
+container, or {"role": "listitem", "has_text": "Speckled Mug"} for one identified by text inside
+it. For has_text prefer stable identifying text such as a product name, not prices or counts.
 Never use CSS selectors or XPath.
 
 Actions ("kind"):
@@ -44,7 +46,7 @@ Rules:
 
 Reply with JSON only, including just the fields the action needs:
 {"kind": "...", "reason": "one short sentence", "target": {"role": "...", "name": "...",
-"exact": true}, "within": {"role": "...", "name": "..."}, "value": "...", "checked": true,
+"exact": true}, "within": {"role": "...", "has_text": "..."}, "value": "...", "checked": true,
 "key": "...", "url": "...", "text": "...", "negate": false, "criterion": 1, "claimed_bug": "..."}"""
 
 

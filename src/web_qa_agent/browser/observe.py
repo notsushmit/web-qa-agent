@@ -1,12 +1,30 @@
 """What the model gets to see each step: trimmed accessibility tree plus signs of trouble."""
 
 import contextlib
+import logging
+import re
+import time
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from playwright.async_api import Page, Response
 from playwright.async_api import TimeoutError as PlaywrightTimeout
 
 from web_qa_agent.browser.snapshot import trim_snapshot
+
+log = logging.getLogger(__name__)
+STABILITY_LIMIT_S = 3.0
+
+
+def page_key(url: str) -> str:
+    """Identifies "the same page" for error baselines: path plus hash route, no query."""
+    parts = urlsplit(url)
+    return parts.path + ("#" + parts.fragment.split("?")[0] if parts.fragment else "")
+
+
+def error_signature(message: str) -> str:
+    """Ignore ids, counters and timings when comparing error messages."""
+    return re.sub(r"\d+", "#", message.strip())[:200]
 
 
 @dataclass
@@ -21,14 +39,16 @@ class Observation:
     page_errors: list[str] = field(default_factory=list)
     http_errors: list[dict] = field(default_factory=list)
     raw: str = field(default="", repr=False)
+    unstable: bool = False
 
-    def app_errors(self, ignore_navigation: set[str] | frozenset = frozenset()) -> list[str]:
-        """Evidence that the app itself misbehaved, as opposed to the agent.
+    def http_app_errors(self, ignore_navigation: set[str] | frozenset = frozenset()) -> list[str]:
+        """HTTP evidence that the app misbehaved: any 5xx, or a 404 on a page navigation.
 
         A 404 on a URL the agent typed itself (goto) is the agent's mistake, so callers can
-        pass those URLs in `ignore_navigation`.
+        pass those URLs in `ignore_navigation`. Uncaught page errors are judged separately
+        against a clean load of the same page (see the worker).
         """
-        found = [f"uncaught page error: {e}" for e in self.page_errors]
+        found = []
         for error in self.http_errors:
             if error["status"] >= 500:
                 found.append(f"HTTP {error['status']} from {error['method']} {error['url']}")
@@ -76,28 +96,33 @@ class Observer:
             # A page that never goes idle is still worth observing.
             with contextlib.suppress(PlaywrightTimeout):
                 await self.page.wait_for_load_state(state, timeout=timeout)
+
+    async def _stable_snapshot(self, interval_ms: int = 250) -> tuple[str, bool]:
+        """Wait, at most about three seconds in all, for animations to end and two snapshots
+        in a row to agree. Returns the snapshot and whether it settled."""
+        deadline = time.monotonic() + STABILITY_LIMIT_S
         # Fading banners keep their place in the accessibility tree until the fade ends.
         with contextlib.suppress(PlaywrightTimeout):
             await self.page.wait_for_function(
                 "() => document.getAnimations().every(a => a.playState !== 'running')",
-                timeout=2_000,
+                timeout=int(STABILITY_LIMIT_S * 1000 * 2 / 3),
             )
-
-    async def _stable_snapshot(self, interval_ms: int = 250, limit_ms: int = 3000) -> str:
-        """Wait until two snapshots in a row agree, so closing dialogs and animations finish."""
         body = self.page.locator("body")
         current = await body.aria_snapshot()
-        for _ in range(limit_ms // interval_ms):
+        while time.monotonic() + interval_ms / 1000 < deadline:
             await self.page.wait_for_timeout(interval_ms)
             again = await body.aria_snapshot()
             if again == current:
-                break
+                return current, True
             current = again
-        return current
+        log.warning(
+            "unstable_snapshot: %s still changing after %.0fs", self.page.url, STABILITY_LIMIT_S
+        )
+        return current, False
 
     async def observe(self) -> Observation:
         await self.settle()
-        raw = await self._stable_snapshot()
+        raw, stable = await self._stable_snapshot()
         trimmed = trim_snapshot(raw, self.budget)
         observation = Observation(
             url=self.page.url,
@@ -110,6 +135,7 @@ class Observer:
             page_errors=self._page_errors[-5:],
             http_errors=self._http[-10:],
             raw=raw,
+            unstable=not stable,
         )
         self._console, self._page_errors, self._http = [], [], []
         return observation

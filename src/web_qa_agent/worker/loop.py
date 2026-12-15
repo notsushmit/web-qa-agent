@@ -2,18 +2,21 @@
 
 The verdict is decided here from evidence, never by the model:
 - pass: the model called done and every criterion has a passing check tagged with it
-- fail: a check failed, or the app showed an error (5xx, 404 on a navigation, uncaught error)
+- fail: a check failed, or the app showed an error after an agent action: any 5xx, a 404 on a
+  navigation the agent did not type itself, or an uncaught page error that a clean first load
+  of the same page does not also produce
 - agent_error: out of steps, stuck on locators, invalid model output, or no model available
 """
 
+import contextlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from playwright.async_api import Page
+from playwright.async_api import Error, Page
 
 from web_qa_agent.browser.actions import EXPECTATIONS, Action
 from web_qa_agent.browser.executor import Executor, origin
-from web_qa_agent.browser.observe import Observation, Observer
+from web_qa_agent.browser.observe import Observation, Observer, error_signature, page_key
 from web_qa_agent.browser.snapshot import trim_snapshot
 from web_qa_agent.llm import CassetteMiss, LLMAgentError, LLMClient
 from web_qa_agent.llm.tokens import estimate_tokens
@@ -64,6 +67,7 @@ class Worker:
         self.criteria: dict[int, list[int]] = {}
         self.typed_urls: set[str] = set()
         self.notices: list[str] = []
+        self.baselines: dict[str, set[str]] = {}
 
     def path(self, url: str) -> str:
         """URLs in prompts and records are relative, so recordings work on any host."""
@@ -127,6 +131,35 @@ class Worker:
                 evidence["screenshot_error"] = str(error)[:200]
         return evidence
 
+    async def _baseline(self, url: str) -> set[str]:
+        """Uncaught errors a clean first load of this page produces, in a fresh context."""
+        key = page_key(url)
+        if key not in self.baselines:
+            seen: list[str] = []
+            context = await self.page.context.browser.new_context()
+            try:
+                page = await context.new_page()
+                page.on("pageerror", lambda error: seen.append(str(error)))
+                with contextlib.suppress(Error):
+                    await page.goto(url, timeout=self.settings.navigation_timeout_ms)
+                    await page.wait_for_load_state("networkidle", timeout=3000)
+                await page.wait_for_timeout(500)
+            finally:
+                await context.close()
+            self.baselines[key] = {error_signature(message) for message in seen}
+        return self.baselines[key]
+
+    async def _page_errors(self, observation: Observation) -> tuple[list[str], list[str]]:
+        """Split uncaught page errors into ones that count and ones that are ignored."""
+        if not observation.page_errors:
+            return [], []
+        if not self.steps:  # before any agent action: part of the page's own start-up
+            return [], observation.page_errors
+        baseline = await self._baseline(observation.url)
+        counted = [e for e in observation.page_errors if error_signature(e) not in baseline]
+        ignored = [e for e in observation.page_errors if error_signature(e) in baseline]
+        return counted, ignored
+
     def _value_ref(self, action: Action) -> str | None:
         if action.value is None:
             return None
@@ -138,7 +171,10 @@ class Worker:
         total = len(self.story.acceptance_criteria)
         for number in range(1, self.settings.max_steps + 1):
             observation = await self.observer.observe()
-            app_errors = observation.app_errors(self.typed_urls)
+            counted, ignored = await self._page_errors(observation)
+            app_errors = observation.http_app_errors(self.typed_urls) + [
+                f"uncaught page error: {e}" for e in counted
+            ]
             if app_errors:
                 last = self.steps[-1]["index"] if self.steps else None
                 return self._result(
@@ -181,6 +217,9 @@ class Worker:
                     "snapshot_tokens": observation.snapshot_tokens,
                     "original_tokens": observation.original_tokens,
                     "trim_steps": observation.trim_steps,
+                    "unstable_snapshot": observation.unstable,
+                    "console_errors": [self._scrub(e) for e in observation.console_errors],
+                    "ignored_page_errors": [self._scrub(e) for e in ignored],
                 },
                 "prompt_tokens": tokens,
                 "llm": asdict(completion.metrics),

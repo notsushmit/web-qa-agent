@@ -171,3 +171,58 @@ def test_replay_miss_is_reported(tmp_path):
     player, _ = client(tmp_path, "replay")
     result, _ = run(tmp_path, "S02-search.yaml", player)
     assert result.verdict == "agent_error" and result.cassette_miss
+
+
+def test_second_early_done_with_some_criteria_checked_is_never_a_pass(tmp_path):
+    llm, _ = client(
+        tmp_path,
+        "live",
+        [
+            *search("mug"),
+            {
+                "kind": "expect_visible",
+                "target": {"role": "link", "name": "Speckled Mug"},
+                "criterion": 1,
+            },
+            {"kind": "done"},
+            {"kind": "done", "claimed_bug": "none"},
+        ],
+    )
+    result, _ = run(tmp_path, "S02-search.yaml", llm)
+    assert result.verdict == "agent_error"
+    assert "[2, 3, 4, 5]" in result.reason and sorted(result.criteria) == [1]
+
+
+def test_clean_load_baseline_collects_uncaught_errors(tmp_path):
+    from playwright.async_api import async_playwright
+
+    from web_qa_agent.browser.observe import error_signature
+    from web_qa_agent.worker.loop import Worker
+    from web_qa_agent.worker.settings import WorkerSettings
+    from web_qa_agent.worker.story import load_story
+    from web_qa_agent.worker.testdata import make_test_data
+
+    async def main():
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch()
+            page = await browser.new_page()
+            worker = Worker(
+                load_story(Path("stories/buggy_shop/S02-search.yaml")),
+                SHOP,
+                page,
+                None,
+                None,
+                None,
+                WorkerSettings(),
+                make_test_data("S02"),
+                9000,
+            )
+            broken = "data:text/html,<script>throw new Error('widget 12 failed')</script>"
+            found = await worker._baseline(broken)
+            clean = await worker._baseline(SHOP + "/")
+            await browser.close()
+            return found, clean
+
+    found, clean = asyncio.run(main())
+    assert any(f.endswith(error_signature("widget 99 failed")) for f in found), found
+    assert clean == set()

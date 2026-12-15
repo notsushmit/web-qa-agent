@@ -117,7 +117,7 @@ def test_ambiguous_target_lists_candidates_and_within_resolves_it(run):
             act(
                 kind="click",
                 target={"role": "link", "name": "Cast Iron Skillet"},
-                within={"role": "listitem", "name": "£38.00"},
+                within={"role": "listitem", "has_text": "Cast Iron Skillet"},
             )
         )
         return ambiguous, scoped, by_text
@@ -130,9 +130,13 @@ def test_ambiguous_target_lists_candidates_and_within_resolves_it(run):
         or len(ambiguous.candidates) == 2
     )
     assert scoped.status == "ok" and scoped.url_after.endswith("category=Kitchen")
-    assert scoped.locator["within"] == {"role": "navigation", "name": "Footer", "mode": "name"}
-    assert by_text.status == "ok" and by_text.locator["within"]["mode"] == "text"
-    assert by_text.code.startswith('page.get_by_role("listitem").filter(has_text="£38.00")')
+    assert scoped.locator["within"] == {"role": "navigation", "name": "Footer"}
+    assert scoped.code.startswith('page.get_by_role("navigation", name="Footer").get_by_role(')
+    assert by_text.status == "ok", by_text.message
+    assert by_text.locator["within"] == {"role": "listitem", "has_text": "Cast Iron Skillet"}
+    assert by_text.code.startswith(
+        'page.get_by_role("listitem").filter(has_text="Cast Iron Skillet").get_by_role("link"'
+    )
 
 
 def test_missing_target_lists_similar_elements(run):
@@ -209,8 +213,8 @@ def test_observation_reports_trimmed_snapshot_and_app_errors(run):
         and 'heading "Useful things, well made"' in first.snapshot
     )
     assert "/url:" not in first.snapshot and first.snapshot_tokens < first.original_tokens
-    assert second.app_errors() == [f"HTTP 404 on navigation to {second.url}"]
-    assert first.app_errors() == [] and tight.app_errors() == []
+    assert second.http_app_errors() == [f"HTTP 404 on navigation to {second.url}"]
+    assert first.http_app_errors() == [] and tight.http_app_errors() == []
 
 
 def test_snapshot_budget_is_applied_to_real_pages(run):
@@ -221,3 +225,20 @@ def test_snapshot_budget_is_applied_to_real_pages(run):
     observation = run(lambda page, ex, obs: body(page, ex, type(obs)(page, 250)))
     assert observation.snapshot_tokens <= 250 < observation.original_tokens
     assert 'link "Basket (0)"' in observation.snapshot or "not shown" in observation.snapshot
+
+
+def test_role_only_locators_are_marked_weak(run):
+    async def body(page, ex, obs):
+        await page.set_content("<input aria-label=''><button>Go</button>")
+        return await ex.execute(act(kind="fill", target={"role": "textbox", "name": ""}, value="x"))
+
+    step = run(body)
+    assert step.status == "ok" and step.locator["role_only"] is True
+    assert step.code == 'page.get_by_role("textbox").fill("x")'
+
+
+def test_within_needs_name_or_text():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="name or has_text"):
+        act(kind="click", target={"role": "link", "name": "x"}, within={"role": "listitem"})
