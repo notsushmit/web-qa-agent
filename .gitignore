@@ -36,3 +36,7 @@ test-results/
 playwright-report/
 blob-report/
 *.log
+
+# local run state: LLM quota ledger and run artifacts
+.state/
+runs/

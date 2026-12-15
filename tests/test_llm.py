@@ -1,0 +1,276 @@
+"""LLM layer with fake providers and a fake clock. No network."""
+
+import asyncio
+import json
+import random
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from pydantic import BaseModel
+
+from web_qa_agent.llm.cassette import Cassette, request_key
+from web_qa_agent.llm.client import LLMClient, parse_reply
+from web_qa_agent.llm.config import ChainEntry, Limits, LLMConfig, Retry, load_config
+from web_qa_agent.llm.errors import CassetteMiss, ChainExhausted, InvalidOutput, ProviderError
+from web_qa_agent.llm.ledger import Ledger, quota_day
+from web_qa_agent.llm.ratelimit import RateLimiter
+from web_qa_agent.llm.types import Message, RawReply
+
+GOOD = '{"answer": "yes"}'
+
+
+class Answer(BaseModel):
+    answer: str
+
+
+class FakeClock:
+    def __init__(self, start=datetime(2026, 12, 15, 12, 0, tzinfo=UTC)):
+        self.start, self.t, self.slept = start, 0.0, []
+
+    def monotonic(self):
+        return self.t
+
+    def now(self):
+        return self.start + timedelta(seconds=self.t)
+
+    async def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.t += seconds
+
+
+class FakeProvider:
+    """Replies from a script per model: strings are replies, exceptions are raised."""
+
+    def __init__(self, script=None, available=True, tokens=(100, 10)):
+        self.script, self._available, self.tokens, self.calls = script or {}, available, tokens, []
+
+    def available(self):
+        return self._available
+
+    async def generate(self, entry, messages, schema):
+        self.calls.append((entry.model, messages))
+        queue = self.script.get(entry.model, [GOOD])
+        item = queue.pop(0) if len(queue) > 1 else queue[0]
+        if isinstance(item, Exception):
+            raise item
+        return RawReply(item, *self.tokens)
+
+
+def entry(name, rpm=100, tpm=1_000_000, rpd=1000, **extra):
+    return ChainEntry(
+        name=name,
+        provider="gemini",
+        model=name,
+        rpm=rpm,
+        tpm=tpm,
+        rpd=rpd,
+        max_output_tokens=50,
+        **extra,
+    )
+
+
+def make(chain, provider=None, tmp_path=None, mode="live", cassette=None, clock=None, ledger=None):
+    clock = clock or FakeClock()
+    config = LLMConfig(
+        limits=Limits(max_prompt_tokens=9000, snapshot_token_budget=3500),
+        retry=Retry(max_wait_seconds=120, max_passes=2),
+        chain=chain,
+    )
+    ledger = ledger or Ledger(tmp_path / "ledger.json", clock)
+    client = LLMClient(
+        config,
+        {"gemini": provider or FakeProvider()},
+        RateLimiter(clock),
+        ledger,
+        mode,
+        cassette,
+        clock,
+        random.Random(0),
+    )
+    return client, clock, ledger
+
+
+def ask(client, text="hello"):
+    messages = [Message(role="system", content="sys"), Message(role="user", content=text)]
+    return asyncio.run(client.complete(messages, Answer))
+
+
+def test_config_file_loads_with_the_expected_chain():
+    config = load_config()
+    assert [e.model for e in config.chain] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemma-4-31b-it",
+    ]
+    gemma = config.chain[2]
+    assert config.limits.max_prompt_tokens + gemma.max_output_tokens < gemma.tpm
+
+
+def test_requests_per_minute_are_enforced(tmp_path):
+    client, clock, _ = make([entry("a", rpm=2)], tmp_path=tmp_path)
+    for _ in range(3):
+        ask(client)
+    assert clock.t >= 60
+
+
+def test_tokens_per_minute_use_real_usage_after_the_call(tmp_path):
+    provider = FakeProvider(tokens=(10, 5))
+    client, clock, _ = make([entry("a", tpm=300)], provider, tmp_path)
+    for _ in range(5):  # each estimate is ~52 tokens, but real usage is 15, so no waiting
+        ask(client)
+    assert clock.t == 0
+    heavy = FakeProvider(tokens=(200, 50))
+    client, clock, _ = make([entry("a", tpm=300)], heavy, tmp_path / "2")
+    ask(client)
+    ask(client)
+    assert clock.t >= 60
+
+
+def test_retry_after_is_respected_before_the_same_entry_is_used_again(tmp_path):
+    provider = FakeProvider({"a": [ProviderError("rate_limit", "429", retry_after=30), GOOD]})
+    client, clock, _ = make([entry("a")], provider, tmp_path)
+    assert ask(client).value.answer == "yes"
+    assert clock.t >= 30
+    assert len(provider.calls) == 2
+
+
+def test_failure_falls_back_down_the_chain(tmp_path):
+    provider = FakeProvider({"a": [ProviderError("server", "503")]})
+    client, clock, _ = make([entry("a"), entry("b")], provider, tmp_path)
+    result = ask(client)
+    assert result.metrics.model == "b" and result.metrics.fallback_used
+    assert [e["event"] for e in result.metrics.events] == ["fallback"]
+    assert clock.slept and clock.slept[0] >= 1  # backed off with jitter
+
+
+def test_timeouts_fall_back_too(tmp_path):
+    provider = FakeProvider({"a": [ProviderError("timeout", "slow")]})
+    client, _, _ = make([entry("a"), entry("b")], provider, tmp_path)
+    assert ask(client).metrics.entry == "b"
+
+
+def test_exhausted_and_keyless_entries_are_skipped(tmp_path):
+    clock = FakeClock()
+    ledger = Ledger(tmp_path / "ledger.json", clock)
+    for _ in range(3):
+        ledger.record_request("a")
+    provider = FakeProvider()
+    client, _, _ = make(
+        [entry("a", rpd=3), entry("b")], provider, tmp_path, clock=clock, ledger=ledger
+    )
+    assert ask(client).metrics.model == "b"
+    assert [m for m, _ in provider.calls] == ["b"]
+    keyless, _, _ = make([entry("a")], FakeProvider(available=False), tmp_path / "k")
+    with pytest.raises(ChainExhausted, match="no API key"):
+        ask(keyless)
+
+
+def test_daily_quota_error_marks_the_entry_used_up(tmp_path):
+    provider = FakeProvider({"a": [ProviderError("quota_exhausted", "429 per day")]})
+    client, _, ledger = make([entry("a"), entry("b")], provider, tmp_path)
+    ask(client)
+    ask(client)
+    assert ledger.remaining("a", 1000) == 0
+    assert [m for m, _ in provider.calls] == ["a", "b", "b"]
+
+
+def test_request_too_large_for_an_entry_skips_it(tmp_path):
+    client, _, _ = make([entry("small", tpm=100), entry("big")], tmp_path=tmp_path)
+    result = ask(client, "x" * 2000)
+    assert result.metrics.model == "big"
+    assert "exceeds" in result.metrics.events[0]["detail"]
+
+
+def test_whole_chain_failing_is_an_agent_error(tmp_path):
+    provider = FakeProvider(
+        {"a": [ProviderError("server", "500")], "b": [ProviderError("auth", "403")]}
+    )
+    client, _, _ = make([entry("a"), entry("b")], provider, tmp_path)
+    with pytest.raises(ChainExhausted, match="no model in the chain"):
+        ask(client)
+
+
+def test_ledger_resets_at_midnight_pacific_and_persists(tmp_path):
+    # 07:59 UTC on 15 Dec is 23:59 on 14 Dec in Los Angeles.
+    clock = FakeClock(datetime(2026, 12, 15, 7, 59, tzinfo=UTC))
+    path = tmp_path / "ledger.json"
+    Ledger(path, clock).record_request("a")
+    assert Ledger(path, clock).requests("a") == 1
+    clock.t += 120
+    assert quota_day(clock.now()) == "2026-12-15"
+    assert Ledger(path, clock).requests("a") == 0
+
+
+def test_invalid_output_is_retried_once_with_the_error(tmp_path):
+    provider = FakeProvider({"a": ["not json at all", GOOD]})
+    client, _, _ = make([entry("a")], provider, tmp_path)
+    result = ask(client)
+    assert result.metrics.repaired and result.metrics.attempts == 2
+    assert "not valid" in provider.calls[1][1][-1].content
+
+
+def test_invalid_output_twice_is_an_agent_error(tmp_path):
+    provider = FakeProvider({"a": ["nope", '{"wrong": 1}']})
+    client, _, _ = make([entry("a"), entry("b")], provider, tmp_path)
+    with pytest.raises(InvalidOutput):
+        ask(client)
+
+
+def test_replies_wrapped_in_fences_or_prose_are_parsed():
+    assert parse_reply('Here you go:\n```json\n{"answer": "x"}\n```', Answer).answer == "x"
+
+
+def test_record_then_replay_hits_and_ignores_which_model_answered(tmp_path):
+    path = tmp_path / "cassette.json"
+    provider = FakeProvider({"a": [ProviderError("server", "500")]})
+    recorder, _, _ = make([entry("a"), entry("b")], provider, tmp_path, "record", Cassette(path))
+    ask(recorder, "first")
+    saved = json.loads(path.read_text())["interactions"][0]
+    assert saved["model"] == "b" and "key" in saved and "api" not in json.dumps(saved).lower()
+
+    player, _, _ = make(
+        [entry("z")], FakeProvider(available=False), tmp_path, "replay", Cassette(path)
+    )
+    result = ask(player, "first")
+    assert result.value.answer == "yes" and result.metrics.cache_hit and result.metrics.model == "b"
+
+
+def test_replay_miss_is_loud_and_shows_the_difference(tmp_path):
+    path = tmp_path / "cassette.json"
+    recorder, _, _ = make([entry("a")], None, tmp_path, "record", Cassette(path))
+    ask(recorder, "line one\nprice £12.00\nline three")
+    player, _, _ = make([entry("a")], None, tmp_path, "replay", Cassette(path))
+    with pytest.raises(CassetteMiss) as miss:
+        ask(player, "line one\nprice £13.00\nline three")
+    assert "message 1 (user)" in str(miss.value)
+    assert "-price £12.00" in str(miss.value) and "+price £13.00" in str(miss.value)
+
+
+def test_cassette_key_ignores_trailing_whitespace_only():
+    a = [Message(role="user", content="hi  \nthere")]
+    b = [Message(role="user", content="hi\nthere")]
+    c = [Message(role="user", content="hi\nthere!")]
+    assert request_key(a, "Answer") == request_key(b, "Answer") != request_key(c, "Answer")
+    assert request_key(a, "Answer") != request_key(a, "Other")
+
+
+def test_gemini_errors_are_classified_from_their_details():
+    from web_qa_agent.llm.providers import classify_gemini
+
+    def body(*details):
+        return {"error": {"code": 429, "message": "quota", "details": list(details)}}
+
+    retry = {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "17s"}
+    per_minute = {
+        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+        "violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}],
+    }
+    per_day = {
+        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+        "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}],
+    }
+    error = classify_gemini(429, body(per_minute, retry))
+    assert (error.kind, error.retry_after) == ("rate_limit", 17.0)
+    assert classify_gemini(429, body(per_day)).kind == "quota_exhausted"
+    assert classify_gemini(503, {"error": {"message": "overloaded"}}).kind == "server"
+    assert classify_gemini(400, {"error": {"message": "bad"}}).kind == "bad_request"

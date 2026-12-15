@@ -1,0 +1,10 @@
+[worker]
+max_steps = 40
+# Steps shown in full in the prompt; older ones become one-line summaries.
+history_full_steps = 4
+action_timeout_ms = 5000
+navigation_timeout_ms = 15000
+# Consecutive steps whose target could not be resolved before the run is an agent error.
+max_locator_errors = 4
+# Times the model may call `done` before every criterion is verified.
+max_early_done = 1

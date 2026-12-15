@@ -1,0 +1,280 @@
+"""The one way to call an LLM: fallback chain, shared limits, quota ledger, cassettes, metrics."""
+
+import json
+import logging
+import os
+import random
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from web_qa_agent.llm.cassette import Cassette
+from web_qa_agent.llm.clock import Clock
+from web_qa_agent.llm.config import ChainEntry, LLMConfig, load_config
+from web_qa_agent.llm.errors import ChainExhausted, InvalidOutput, ProviderError
+from web_qa_agent.llm.ledger import Ledger
+from web_qa_agent.llm.providers import Provider, default_providers
+from web_qa_agent.llm.ratelimit import RateLimiter
+from web_qa_agent.llm.tokens import estimate_tokens
+from web_qa_agent.llm.types import CallMetrics, Message, RawReply
+
+log = logging.getLogger(__name__)
+T = TypeVar("T", bound=BaseModel)
+Mode = Literal["live", "record", "replay"]
+NO_RETRY = {"auth", "bad_request"}
+
+
+@dataclass
+class Completion[T: BaseModel]:
+    value: T
+    text: str
+    metrics: CallMetrics
+
+
+def parse_reply[T: BaseModel](text: str, schema: type[T]) -> T:
+    """Validate a reply, tolerating code fences or prose around one JSON object."""
+    body = text.strip()
+    if not body.startswith("{"):
+        start, end = body.find("{"), body.rfind("}")
+        if start == -1 or end < start:
+            raise ValueError("the reply contains no JSON object")
+        body = body[start : end + 1]
+    return schema.model_validate_json(body)
+
+
+class LLMClient:
+    def __init__(
+        self,
+        config: LLMConfig,
+        providers: dict[str, Provider],
+        limiter: RateLimiter,
+        ledger: Ledger | None,
+        mode: Mode = "replay",
+        cassette: Cassette | None = None,
+        clock: Clock | None = None,
+        rng: random.Random | None = None,
+    ):
+        if mode in ("record", "replay") and cassette is None:
+            raise ValueError(f"{mode} mode needs a cassette")
+        self.config, self.providers, self.limiter, self.ledger = config, providers, limiter, ledger
+        self.mode, self.cassette = mode, cassette
+        self.clock = clock or limiter.clock
+        self.rng = rng or random.Random()
+        self.calls: list[CallMetrics] = []
+
+    async def complete(self, messages: list[Message], schema: type[T]) -> Completion[T]:
+        started = self.clock.monotonic()
+        if self.mode == "replay":
+            return self._replay(messages, schema, started)
+        completion = await self._call_chain(messages, schema, started)
+        if self.mode == "record":
+            self.cassette.add(
+                messages,
+                schema.__name__,
+                {
+                    "text": completion.text,
+                    "entry": completion.metrics.entry,
+                    "model": completion.metrics.model,
+                    "usage": {
+                        "input_tokens": completion.metrics.input_tokens,
+                        "output_tokens": completion.metrics.output_tokens,
+                    },
+                },
+            )
+            self.cassette.save()
+        return completion
+
+    def _replay(self, messages, schema, started) -> Completion:
+        recorded = self.cassette.lookup(messages, schema.__name__)
+        metrics = CallMetrics(
+            entry=recorded.get("entry"),
+            model=recorded.get("model"),
+            latency_ms=int((self.clock.monotonic() - started) * 1000),
+            input_tokens=recorded.get("usage", {}).get("input_tokens", 0),
+            output_tokens=recorded.get("usage", {}).get("output_tokens", 0),
+            cache_hit=True,
+            fallback_used=False,
+            attempts=0,
+        )
+        self.calls.append(metrics)
+        return Completion(parse_reply(recorded["text"], schema), recorded["text"], metrics)
+
+    def _backoff(self, attempt: int) -> float:
+        retry = self.config.retry
+        delay = min(retry.backoff_cap_seconds, retry.backoff_base_seconds * 2**attempt)
+        return delay * (1 + retry.jitter * self.rng.random())
+
+    async def _attempt(self, entry: ChainEntry, messages, schema, estimate) -> RawReply | None:
+        """One call on one entry. None means the entry was too busy to wait for."""
+        reservation = await self.limiter.acquire(
+            entry, estimate, self.config.retry.max_wait_seconds
+        )
+        if reservation is None:
+            return None
+        self.ledger.record_request(entry.name)
+        try:
+            reply = await self.providers[entry.provider].generate(entry, messages, schema)
+        except ProviderError as error:
+            if error.kind == "quota_exhausted":
+                self.ledger.mark_exhausted(entry.name)
+            if error.retry_after:
+                self.limiter.block(entry, error.retry_after)
+            raise
+        self.limiter.reconcile(reservation, reply.input_tokens + reply.output_tokens)
+        self.ledger.record_tokens(entry.name, reply.input_tokens, reply.output_tokens)
+        return reply
+
+    async def _call_chain(self, messages, schema, started) -> Completion:
+        estimate = sum(estimate_tokens(m.content) for m in messages)
+        events: list[dict] = []
+        attempts = failures = 0
+        totals = Counter()
+
+        def note(kind: str, entry: ChainEntry, detail: str) -> None:
+            event = {"event": kind, "entry": entry.name, "detail": detail}
+            events.append(event)
+            log.info("llm %s on %s: %s", kind, entry.name, detail)
+
+        for _ in range(self.config.retry.max_passes):
+            for entry in self.config.chain:
+                provider = self.providers.get(entry.provider)
+                needed = estimate + entry.max_output_tokens
+                if provider is None or not provider.available():
+                    note("skip", entry, "no API key or provider not installed")
+                    continue
+                if self.ledger.remaining(entry.name, entry.rpd) <= 0:
+                    note("skip", entry, "daily quota used up")
+                    continue
+                if needed > entry.tpm:
+                    note("skip", entry, f"request of ~{needed} tokens exceeds {entry.tpm} TPM")
+                    continue
+                try:
+                    attempts += 1
+                    reply = await self._attempt(entry, messages, schema, needed)
+                    if reply is None:
+                        attempts -= 1
+                        note("skip", entry, "rate limit wait too long")
+                        continue
+                    totals.update(input=reply.input_tokens, output=reply.output_tokens)
+                    try:
+                        value, text, repaired = parse_reply(reply.text, schema), reply.text, False
+                    except (ValidationError, ValueError) as invalid:
+                        note("repair", entry, str(invalid).splitlines()[0][:200])
+                        repair = [
+                            *messages,
+                            Message(role="assistant", content=reply.text[:4000]),
+                            Message(
+                                role="user",
+                                content=(
+                                    f"Your reply was not valid: {str(invalid)[:600]}\n"
+                                    "Reply again with only one JSON object that fits the format."
+                                ),
+                            ),
+                        ]
+                        attempts += 1
+                        second = await self._attempt(entry, repair, schema, needed + 800)
+                        if second is None:
+                            raise InvalidOutput("invalid reply and no capacity to retry") from None
+                        totals.update(input=second.input_tokens, output=second.output_tokens)
+                        try:
+                            value, text, repaired = (
+                                parse_reply(second.text, schema),
+                                second.text,
+                                True,
+                            )
+                        except (ValidationError, ValueError) as again:
+                            raise InvalidOutput(
+                                f"{entry.model} gave invalid output twice: {str(again)[:300]}"
+                            ) from None
+                except ProviderError as error:
+                    failures += 1
+                    note("fallback", entry, f"{error.kind}: {error}")
+                    if error.kind not in NO_RETRY:
+                        await self.clock.sleep(self._backoff(failures - 1))
+                    continue
+                metrics = CallMetrics(
+                    entry=entry.name,
+                    model=entry.model,
+                    latency_ms=int((self.clock.monotonic() - started) * 1000),
+                    input_tokens=totals["input"],
+                    output_tokens=totals["output"],
+                    cache_hit=False,
+                    fallback_used=entry is not self.config.chain[0] or failures > 0,
+                    attempts=attempts,
+                    repaired=repaired,
+                    events=events,
+                )
+                self.calls.append(metrics)
+                return Completion(value, text, metrics)
+        reasons = "; ".join(f"{e['entry']}: {e['detail']}" for e in events[-6:])
+        raise ChainExhausted(f"no model in the chain could answer ({reasons})")
+
+    def summary(self) -> dict:
+        by_model = Counter(c.model for c in self.calls if c.model)
+        return {
+            "calls": len(self.calls),
+            "provider_requests": sum(c.attempts for c in self.calls),
+            "cache_hits": sum(c.cache_hit for c in self.calls),
+            "input_tokens": sum(c.input_tokens for c in self.calls),
+            "output_tokens": sum(c.output_tokens for c in self.calls),
+            "fallbacks": sum(c.fallback_used for c in self.calls),
+            "repairs": sum(c.repaired for c in self.calls),
+            "models": dict(by_model),
+            "latency_ms_total": sum(c.latency_ms for c in self.calls),
+        }
+
+    @staticmethod
+    def metrics_dict(metrics: CallMetrics) -> dict:
+        return asdict(metrics)
+
+
+_SHARED: dict[str, object] = {}
+
+
+def shared_limiter() -> RateLimiter:
+    """One limiter per process, so parallel workers share the same limits."""
+    if "limiter" not in _SHARED:
+        _SHARED["limiter"] = RateLimiter()
+    return _SHARED["limiter"]
+
+
+def build_client(
+    mode: Mode | None = None, cassette_path: Path | None = None, config: LLMConfig | None = None
+) -> LLMClient:
+    mode = mode or os.environ.get("LLM_MODE", "replay")
+    if mode not in ("live", "record", "replay"):
+        raise ValueError(f"LLM_MODE must be live, record or replay, not {mode!r}")
+    cassette = Cassette(cassette_path) if cassette_path and mode != "live" else None
+    if mode == "record" and cassette and cassette.interactions:
+        cassette.interactions = []  # a new recording replaces the old one
+    return LLMClient(
+        config or load_config(),
+        default_providers(),
+        shared_limiter(),
+        None if mode == "replay" else Ledger(),
+        mode,
+        cassette,
+    )
+
+
+def describe_budget(ledger: Ledger, config: LLMConfig) -> list[dict]:
+    """Remaining daily requests per chain entry, for printing before a live batch."""
+    rows = []
+    for entry in config.chain:
+        rows.append(
+            {
+                "entry": entry.name,
+                "model": entry.model,
+                "used": ledger.requests(entry.name),
+                "remaining": ledger.remaining(entry.name, entry.rpd),
+                "rpd": entry.rpd,
+            }
+        )
+    return rows
+
+
+def dumps(data) -> str:
+    return json.dumps(data, indent=2, default=str)

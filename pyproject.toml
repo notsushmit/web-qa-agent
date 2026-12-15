@@ -4,7 +4,18 @@ version = "0.0.0"
 description = "QA agent that tests web apps from plain-English user stories"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "google-genai>=3.9.0",
+    "playwright>=1.66.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.5",
+]
+
+[project.optional-dependencies]
+groq = [
+    "groq>=1.7.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]
@@ -30,9 +41,7 @@ markers = ["smoke: needs a running target and a browser (see Makefile)"]
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
-    "playwright>=1.66.0",
     "pytest>=9.2.0",
-    "pyyaml>=6.0.5",
     "ruff>=0.17.7",
 ]
 shop = [
