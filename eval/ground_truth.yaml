@@ -69,9 +69,11 @@ flags:
     stories: [S04, S06, S03]
     trigger_rate: 0.25
     trigger: >
-      Each "add to basket" request is silently dropped with probability 0.25, following a random
-      sequence seeded by BUG_SEED. The confirmation message still appears but the item is missing
-      from the basket. Retrying usually works.
+      Each "add to basket" request is silently dropped with probability 0.25. Whether a request
+      is dropped depends only on BUG_SEED, the signed-in shopper's email ("guest" before signing
+      in) and how many add requests that browser session has made so far. A worker's pattern is
+      therefore the same on every replay and does not change when other workers run in
+      parallel. The confirmation message still appears but the item is missing from the basket.
     symptom: Adding a product sometimes does not add it, with no error shown.
   - id: C01
     type: cosmetic

@@ -1,8 +1,7 @@
 """Optional behaviour switches, read once at start-up."""
 
+import hashlib
 import os
-import random
-import threading
 
 BUGS = tuple(f"B{n:02d}" for n in range(1, 11))
 COSMETIC = tuple(f"C{n:02d}" for n in range(1, 6))
@@ -34,11 +33,11 @@ class Flags:
 
     def reset(self) -> None:
         """Forget all run-time state, as if the app had just started."""
-        self._random = random.Random(self.seed)
-        self._lock = threading.Lock()
         self.scratch: dict = {}
 
-    def roll(self, chance: float) -> bool:
-        """True with the given probability, following the seeded sequence."""
-        with self._lock:
-            return self._random.random() < chance
+    def roll(self, chance: float, session: str, number: int) -> bool:
+        """True with the given probability. Depends only on the seed, who is shopping and how
+        many times this session has done the thing before, so one shopper's pattern does not
+        change when other shoppers use the app at the same time."""
+        digest = hashlib.sha256(f"{self.seed}:{session}:{number}".encode()).digest()
+        return int.from_bytes(digest[:8], "big") / 2**64 < chance

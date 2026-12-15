@@ -49,8 +49,9 @@ def add(
     elif number is None:
         v.flash(f"Choose a quantity from 1 to {MAX_QTY}.", error=True)
     else:
-        token = v.ensure()
-        if not (v.flags.on("B10") and v.flags.roll(INTERMITTENT_RATE)):
+        token, nth = v.ensure(), v.count_add()
+        shopper = v.user["email"] if v.user else "guest"
+        if not (v.flags.on("B10") and v.flags.roll(INTERMITTENT_RATE, shopper, nth)):
             v.conn.execute(
                 "INSERT INTO cart_items VALUES (?, ?, ?) ON CONFLICT (token, product_id)"
                 " DO UPDATE SET qty = MIN(qty + excluded.qty, ?)",

@@ -14,7 +14,8 @@ CREATE TABLE products (
 CREATE TABLE users (
     id INTEGER PRIMARY KEY, email TEXT UNIQUE, name TEXT, salt BLOB, password BLOB);
 CREATE TABLE sessions (
-    token TEXT PRIMARY KEY, user_id INTEGER, coupon TEXT, message TEXT, is_error INTEGER);
+    token TEXT PRIMARY KEY, user_id INTEGER, coupon TEXT, message TEXT, is_error INTEGER,
+    adds INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE cart_items (
     token TEXT, product_id INTEGER, qty INTEGER, PRIMARY KEY (token, product_id));
 CREATE TABLE orders (

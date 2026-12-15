@@ -7,6 +7,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from shop.app import create_app
+from shop.catalogue import PRODUCTS
 from shop.flags import BUGS, COSMETIC, KNOWN, Flags
 from test_shop import ACCOUNT, ADDRESS, IDS, add, names
 
@@ -80,12 +81,11 @@ def b09(c):
 
 
 def b10(c):
-    for _ in range(40):
-        c.cookies.clear()
-        add(c, "Speckled Mug")
-        if "Basket (0)" in c.get("/basket").text:
-            return True
-    return False
+    """One shopper adds twenty different products; some silently do not arrive."""
+    in_stock = [name for name, _, _, stock, _ in PRODUCTS if stock][:20]
+    for name in in_stock:
+        add(c, name)
+    return f"Basket ({len(in_stock)})" not in c.get("/basket").text
 
 
 def c01(c):
@@ -161,30 +161,42 @@ def test_all_and_none_from_environment(monkeypatch):
         Flags({"B99"})
 
 
-def drops(client, count):
-    result = []
-    for _ in range(count):
+def drops(client, users, adds=10, prefix="u"):
+    """For each user: register, add `adds` different products, record which were dropped."""
+    names = [name for name, _, _, stock, _ in PRODUCTS if stock][:adds]
+    pattern = []
+    for n in range(users):
         client.cookies.clear()
-        add(client, "Speckled Mug")
-        result.append("Basket (0)" in client.get("/basket").text)
-    return result
+        client.post("/register", data=ACCOUNT | {"email": f"{prefix}{n}@example.com"})
+        for name in names:
+            before = client.get("/basket").text.count("<tr>")
+            add(client, name)
+            pattern.append(client.get("/basket").text.count("<tr>") == before)
+    return pattern
 
 
 def test_intermittent_bug_is_seeded_and_close_to_its_rate(tmp_path):
-    first = drops(make(tmp_path / "a", {"B10"}, seed=7), 400)
-    again = drops(make(tmp_path / "b", {"B10"}, seed=7), 400)
-    other = drops(make(tmp_path / "c", {"B10"}, seed=8), 400)
+    first = drops(make(tmp_path / "a", {"B10"}, seed=7), 40)
+    again = drops(make(tmp_path / "b", {"B10"}, seed=7), 40)
+    other = drops(make(tmp_path / "c", {"B10"}, seed=8), 40)
     assert first == again and first != other
-    assert 0.18 < Counter(first)[True] / 400 < 0.32
+    assert 0.18 < Counter(first)[True] / len(first) < 0.32
+
+
+def test_intermittent_pattern_is_per_shopper_not_global(tmp_path):
+    """Another shopper using the app in between does not change this shopper's pattern."""
+    alone = drops(make(tmp_path / "a", {"B10"}, seed=7), 1, prefix="me")
+    app = make(tmp_path / "b", {"B10"}, seed=7)
+    drops(app, 3, prefix="someone-else")
+    assert drops(app, 1, prefix="me") == alone
 
 
 def test_reset_hook_is_off_by_default_and_restarts_the_sequence(tmp_path):
     assert make(tmp_path / "off").post("/_test/reset").status_code == 404
     client = make(tmp_path / "on", {"B10"}, seed=3, hooks=True)
-    first = drops(client, 30)
-    signed_in(client)
+    first = drops(client, 3)
     assert client.post("/_test/reset").status_code == 200
-    assert drops(client, 30) == first
+    assert drops(client, 3) == first
     assert client.post("/login", data=ACCOUNT).status_code == 401  # database was reseeded
 
 

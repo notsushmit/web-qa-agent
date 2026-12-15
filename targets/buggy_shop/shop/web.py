@@ -42,6 +42,14 @@ class Visitor:
         self.set("message", message)
         self.set("is_error", error)
 
+    def count_add(self) -> int:
+        """Number this add-to-basket request within the session (1, 2, 3, ...)."""
+        token = self.ensure()
+        self.conn.execute("UPDATE sessions SET adds = adds + 1 WHERE token = ?", (token,))
+        return self.conn.execute("SELECT adds FROM sessions WHERE token = ?", (token,)).fetchone()[
+            0
+        ]
+
     def sign_in(self, user_id: int) -> None:
         """Move the basket to a fresh token so a pre-login token cannot be reused."""
         old = self.ensure()
