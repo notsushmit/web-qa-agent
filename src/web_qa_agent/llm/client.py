@@ -66,6 +66,10 @@ class LLMClient:
         self.calls: list[CallMetrics] = []
 
     async def complete(self, messages: list[Message], schema: type[T]) -> Completion[T]:
+        if os.environ.get("WEB_QA_FORBID_LLM") == "1":
+            from web_qa_agent.heal.guard import LLMCallForbidden
+
+            raise LLMCallForbidden("LLM call attempted while compiled tests forbid them")
         started = self.clock.monotonic()
         if self.mode == "replay":
             return self._replay(messages, schema, started)

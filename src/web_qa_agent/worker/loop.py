@@ -23,7 +23,7 @@ from web_qa_agent.llm.tokens import estimate_tokens
 from web_qa_agent.worker.prompt import build_messages, prompt_tokens
 from web_qa_agent.worker.settings import WorkerSettings
 from web_qa_agent.worker.story import Story
-from web_qa_agent.worker.testdata import TestData
+from web_qa_agent.worker.testdata import TestData, value_template
 
 
 @dataclass
@@ -162,9 +162,8 @@ class Worker:
         return counted, ignored
 
     def _value_ref(self, action: Action) -> str | None:
-        if action.value is None:
-            return None
-        return next((k for k, v in self.data.as_dict().items() if v == action.value), None)
+        """Template over the test data the value came from, e.g. "{email}" or "Hi {first_name}"."""
+        return value_template(action.value, self.data) if action.value is not None else None
 
     async def run(self) -> RunResult:
         await self.page.goto(self.target_url)

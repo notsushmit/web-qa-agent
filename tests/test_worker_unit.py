@@ -97,3 +97,30 @@ def test_page_errors_count_only_after_an_action_and_beyond_the_clean_baseline():
     assert asyncio.run(split()) == ([], errors.page_errors)  # first load: nothing counts
     worker.steps.append({"index": 1})
     assert asyncio.run(split()) == (["Error: total is NaN"], ["TypeError: widget 4 is undefined"])
+
+
+def test_values_derived_from_test_data_get_a_template():
+    from web_qa_agent.worker.testdata import fresh_test_data, value_template
+
+    data = make_test_data("S08")
+    assert value_template(data.email, data) == "{email}"
+    assert value_template(data.name, data) == "{name}"
+    assert value_template(data.first_name, data) == "{first_name}"
+    assert value_template(f"Dear {data.first_name}!", data) == "Dear {first_name}!"
+    assert (
+        value_template(f"{data.email_local}+2@example.com", data) == "{email_local}+2@example.com"
+    )
+    assert (
+        value_template(f"{data.last_name}, {data.first_name}", data) == "{last_name}, {first_name}"
+    )
+    assert value_template("mug", data) is None
+    assert value_template("BS1 4DJ", data) is None  # fixed address fields stay literal
+    assert value_template("{x} " + data.name, data) == "{{x}} {name}"
+    other = fresh_test_data()
+    assert (
+        value_template(f"Dear {data.first_name}!", data).format(
+            **{f: getattr(other, f) for f in ("first_name",)}
+        )
+        == f"Dear {other.first_name}!"
+    )
+    assert fresh_test_data().email != fresh_test_data().email

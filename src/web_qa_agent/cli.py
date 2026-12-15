@@ -40,6 +40,26 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--bug-flags", default="none", help="only recordings made with these flags")
     check.add_argument("--reset", action="store_true")
 
+    compiler = commands.add_parser("compile", help="compile passing runs into Playwright tests")
+    source = compiler.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", type=Path, help="a run folder or a *.recorded.json")
+    source.add_argument(
+        "--all",
+        action="store_true",
+        help="every passing recording in tests/cassettes, one per story",
+    )
+    compiler.add_argument("--target", help="target URL (default per target)")
+    compiler.add_argument(
+        "--target-flags",
+        default="none",
+        help="flags the running target has; other recordings are skipped",
+    )
+    compiler.add_argument(
+        "--no-verify",
+        action="store_true",
+        help="generate only; nothing is accepted into tests/compiled",
+    )
+
     listing = commands.add_parser("recorded-flags", help="flag sets that have recordings")
     listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -72,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-replay":
         return check_replay(args)
 
+    if args.command == "compile":
+        return compile_command(args)
+
     from web_qa_agent.worker.runner import reset_target, run_story
 
     if args.reset and not reset_target(args.target):
@@ -93,6 +116,45 @@ def main(argv: list[str] | None = None) -> int:
     if result.evidence:
         print(f"evidence: {result.evidence.get('message', '')[:300]}")
     return EXIT[result.verdict]
+
+
+def compile_command(args) -> int:
+    from web_qa_agent.compile import NotCompilable, compile_source, load_source
+    from web_qa_agent.compile.source import pick_for_all, recorded_runs
+
+    if args.all:
+        paths, skipped = pick_for_all(recorded_runs())
+        for line in skipped:
+            print(f"skip {line}")
+    else:
+        paths = [args.run]
+    wanted = args.target_flags.upper().replace(" ", "")
+    failures = 0
+    for path in paths:
+        try:
+            source = load_source(path)
+        except NotCompilable as problem:
+            print(f"refused: {problem}")
+            failures += 1
+            continue
+        if source.story.target == "buggy_shop" and source.bug_flags != wanted:
+            print(f"skip {path.name}: recorded with {source.bug_flags}, target has {wanted}")
+            continue
+        try:
+            result = compile_source(source, args.target, verify=not args.no_verify)
+        except NotCompilable as problem:
+            print(f"refused {path.name}: {problem}")
+            failures += 1
+            continue
+        if result.accepted:
+            times = ", ".join(f"{t:.1f}s" for t in result.runtimes)
+            print(f"accepted {result.test_path} (5/5 passed: {times})")
+        else:
+            failures += 1
+            print(f"not accepted {source.story.id}: {result.reason}")
+        for line in result.log:
+            print(f"  {line}")
+    return 1 if failures else 0
 
 
 def check_replay(args) -> int:

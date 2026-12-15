@@ -1,0 +1,180 @@
+{
+ "story": "S02",
+ "source": "tests/cassettes/buggy_shop/S02-none.recorded.json",
+ "bug_flags": "NONE",
+ "steps": {
+  "step-01": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-02": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-03": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-04": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-05": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-06": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-07": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-08": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-09": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-10": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-11": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-12": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-13": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-14": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Search",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-15": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {}
+  }
+ }
+}

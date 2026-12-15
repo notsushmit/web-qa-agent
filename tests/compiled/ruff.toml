@@ -1,0 +1,3 @@
+# Generated tests keep each step on one line where they can; a longer limit reads better here.
+extend = "../../pyproject.toml"
+line-length = 140

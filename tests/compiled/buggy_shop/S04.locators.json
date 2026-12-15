@@ -1,0 +1,293 @@
+{
+ "story": "S04",
+ "source": "tests/cassettes/buggy_shop/S04-C01+C05.recorded.json",
+ "bug_flags": "C01,C05",
+ "steps": {
+  "step-01": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-02": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {}
+  },
+  "step-03": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-04": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-06": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-07": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-08": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-09": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-10": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (2)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-11": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-12": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity of Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-13": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Update Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-14": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-15": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-16": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (4)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-17": {
+   "kind": "expect_value",
+   "assertion": true,
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity of Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-18": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Remove Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-19": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-20": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-21": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {}
+  },
+  "step-22": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-23": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-24": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (5)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-25": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  }
+ }
+}

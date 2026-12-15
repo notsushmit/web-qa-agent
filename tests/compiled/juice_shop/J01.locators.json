@@ -1,0 +1,54 @@
+{
+ "story": "J01",
+ "source": "tests/cassettes/juice_shop/J01-none.recorded.json",
+ "bug_flags": "NONE",
+ "steps": {
+  "step-01": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Close Welcome Banner",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-02": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-03": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Click for more information about the product",
+    "exact": true,
+    "within": {
+     "role": "article",
+     "has_text": "Apple Juice (1000ml)"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {}
+  },
+  "step-04": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  }
+ }
+}

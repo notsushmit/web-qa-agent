@@ -35,13 +35,19 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+# Generated tests keep each locator on one line, so long lines are expected there.
+"tests/compiled/**" = ["E501"]
+"runs/**" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["targets/buggy_shop", "tests"]
-addopts = "-q -m 'not smoke and not e2e'"
+addopts = "-q -m 'not smoke and not e2e and not compiled'"
 markers = [
     "smoke: needs a running target and a browser (see Makefile)",
     "e2e: needs buggy-shop running with BUG_FLAGS=none and a browser",
+    "compiled: compiled Playwright tests; need their target running",
 ]
 
 [dependency-groups]
@@ -49,6 +55,7 @@ dev = [
     "groq>=1.7.0",
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-playwright>=0.10.0",
     "ruff>=0.17.7",
 ]
 shop = [

@@ -1,0 +1,262 @@
+{
+ "story": "S07",
+ "source": "tests/cassettes/buggy_shop/S07-none.recorded.json",
+ "bug_flags": "NONE",
+ "steps": {
+  "step-03": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-04": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-05": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Sign in",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-06": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-09": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Register for an account",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-10": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Your name",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-11": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-12": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-13": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Confirm password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-14": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Create account",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-17": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Brass Desk Lamp",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-18": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-20": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Go to checkout",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-21": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-22": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-23": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-24": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-25": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-26": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Postcode",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-27": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  },
+  "step-28": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-29": {
+   "kind": "expect_value",
+   "assertion": true,
+   "locator": {
+    "role": "textbox",
+    "name": "Full name",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {}
+  }
+ }
+}
