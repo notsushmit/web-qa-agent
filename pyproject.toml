@@ -46,6 +46,7 @@ markers = [
 
 [dependency-groups]
 dev = [
+    "groq>=1.7.0",
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
     "ruff>=0.17.7",

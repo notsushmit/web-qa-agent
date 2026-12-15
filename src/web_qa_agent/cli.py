@@ -31,6 +31,17 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--headed", action="store_true")
 
     commands.add_parser("budget", help="show today's remaining LLM requests per chain entry")
+
+    check = commands.add_parser(
+        "check-replay", help="replay recorded runs and require identical verdicts and steps"
+    )
+    check.add_argument("--target", required=True)
+    check.add_argument("--dir", required=True, type=Path, help="e.g. tests/cassettes/buggy_shop")
+    check.add_argument("--bug-flags", default="none", help="only recordings made with these flags")
+    check.add_argument("--reset", action="store_true")
+
+    listing = commands.add_parser("recorded-flags", help="flag sets that have recordings")
+    listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
 
     from dotenv import load_dotenv
@@ -50,6 +61,16 @@ def main(argv: list[str] | None = None) -> int:
                 f"remaining {row['remaining']:5} of {row['rpd']}"
             )
         return 0
+
+    if args.command == "recorded-flags":
+        import json
+
+        found = {json.loads(p.read_text())["bug_flags"] for p in args.dir.glob("*.recorded.json")}
+        print(" ".join(sorted(found)))
+        return 0
+
+    if args.command == "check-replay":
+        return check_replay(args)
 
     from web_qa_agent.worker.runner import reset_target, run_story
 
@@ -72,6 +93,60 @@ def main(argv: list[str] | None = None) -> int:
     if result.evidence:
         print(f"evidence: {result.evidence.get('message', '')[:300]}")
     return EXIT[result.verdict]
+
+
+def check_replay(args) -> int:
+    """Replay every recording for one flag set; differences from the recording fail."""
+    import difflib
+    import json
+
+    from web_qa_agent.llm import build_client
+    from web_qa_agent.worker.runner import replay_view, reset_target, run_story
+
+    wanted = args.bug_flags.upper().replace(" ", "")
+    recordings = [
+        (path, json.loads(path.read_text())) for path in sorted(args.dir.glob("*.recorded.json"))
+    ]
+    recordings = [(p, r) for p, r in recordings if r["bug_flags"].upper() == wanted]
+    if not recordings:
+        print(f"no recordings in {args.dir} for bug flags {wanted}", file=sys.stderr)
+        return 2
+    failures = 0
+    for path, recorded in recordings:
+        if args.reset and not reset_target(args.target):
+            print("reset failed: start the target with TEST_HOOKS=1", file=sys.stderr)
+            return 2
+        cassette = path.with_name(path.name.replace(".recorded.json", ".json"))
+        result, run_dir = asyncio.run(
+            run_story(
+                Path(recorded["story"]),
+                args.target,
+                recorded["bug_flags"],
+                recorded["seed"],
+                llm=build_client("replay", cassette),
+            )
+        )
+        replayed = {
+            "story": recorded["story"],
+            "bug_flags": recorded["bug_flags"],
+            "seed": recorded["seed"],
+            **replay_view(result),
+        }
+        if replayed == recorded:
+            print(f"same as recorded: {path.name} ({result.verdict}, {len(result.steps)} steps)")
+            continue
+        failures += 1
+        print(f"DIFFERENT from recording: {path.name} (run dir {run_dir})")
+        diff = difflib.unified_diff(
+            json.dumps(recorded, indent=1).splitlines(),
+            json.dumps(replayed, indent=1).splitlines(),
+            "recorded",
+            "replayed",
+            n=2,
+            lineterm="",
+        )
+        print("\n".join(list(diff)[:60]))
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

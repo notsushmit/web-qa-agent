@@ -33,6 +33,30 @@ def default_cassette(story: Story, bug_flags: str | None, seed: str) -> Path:
     return CASSETTES / story.target / f"{story.id}-{flags_label(bug_flags)}{suffix}.json"
 
 
+def recorded_path(cassette: Path) -> Path:
+    """The run a cassette was recorded with, stored next to it."""
+    return cassette.with_name(cassette.stem + ".recorded.json")
+
+
+def replay_view(result: RunResult) -> dict:
+    """What must be identical between a recorded run and its replay: verdict and steps."""
+    return {
+        "verdict": result.verdict,
+        "reason": result.reason,
+        "steps": [
+            {
+                "index": step["index"],
+                "action": step["action"],
+                "status": step["result"]["status"],
+                "code": step["result"]["code"],
+                "locator": step["result"]["locator"],
+                "path_after": step["path_after"],
+            }
+            for step in result.steps
+        ],
+    }
+
+
 def reset_target(target_url: str) -> bool:
     """Ask buggy-shop to restore its start-up state. False if the hook is not enabled."""
     request = urllib.request.Request(target_url.rstrip("/") + "/_test/reset", method="POST")
@@ -66,7 +90,8 @@ async def run_story(
 ) -> tuple[RunResult, Path]:
     story = load_story(story_path)
     settings, config = load_settings(), load_config()
-    llm = llm or build_client(cassette_path=cassette or default_cassette(story, bug_flags, seed))
+    cassette = cassette or default_cassette(story, bug_flags, seed)
+    llm = llm or build_client(cassette_path=cassette)
     run_dir = new_run_dir(story, bug_flags, run_root)
     data = make_test_data(story.id, seed)
     steps_file = (run_dir / "steps.jsonl").open("w")
@@ -132,4 +157,14 @@ async def run_story(
     )
     (run_dir / "verdict.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False))
     write_report(run_dir, story, result, verdict)
+    if llm.mode == "record":
+        recorded = {
+            "story": story_path.as_posix(),
+            "bug_flags": (bug_flags or "none"),
+            "seed": seed,
+            **replay_view(result),
+        }
+        recorded_path(llm.cassette.path).write_text(
+            json.dumps(recorded, indent=1, ensure_ascii=False) + "\n"
+        )
     return result, run_dir

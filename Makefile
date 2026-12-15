@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test e2e up down smoke budget
+.PHONY: setup lint fmt test e2e up down smoke budget replay
 
 setup:
 	uv sync
@@ -33,3 +33,12 @@ down:
 smoke:
 	TARGET=buggy-shop uv run pytest tests/smoke -m smoke
 	TARGET=juice-shop uv run pytest tests/smoke -m smoke
+
+# replay every recorded buggy-shop run with no LLM calls; verdicts and steps must match
+SHOP_DATE ?= 2026-01-15
+replay:
+	for flags in $$(uv run web-qa-agent recorded-flags --dir tests/cassettes/buggy_shop); do \
+	  BUG_FLAGS=$$flags TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d buggy-shop && \
+	  LLM_MODE=replay uv run web-qa-agent check-replay --target http://localhost:8100 \
+	    --dir tests/cassettes/buggy_shop --bug-flags $$flags --reset || exit 1; \
+	done

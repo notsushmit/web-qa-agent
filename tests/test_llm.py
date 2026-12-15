@@ -240,3 +240,34 @@ def test_gemini_errors_are_classified_from_their_details():
     assert classify_gemini(429, body(per_day)).kind == "quota_exhausted"
     assert classify_gemini(503, {"error": {"message": "overloaded"}}).kind == "server"
     assert classify_gemini(400, {"error": {"message": "bad"}}).kind == "bad_request"
+
+
+def test_live_providers_always_send_temperature_zero():
+    from types import SimpleNamespace
+
+    from web_qa_agent.llm.providers import GeminiProvider, GroqProvider
+
+    sent = {}
+
+    async def generate_content(model, contents, config):
+        sent["gemini"] = config
+        return SimpleNamespace(text=GOOD, usage_metadata=None)
+
+    gemini = GeminiProvider(api_key="test")
+    gemini._client = SimpleNamespace(
+        aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    )
+
+    async def create(**kwargs):
+        sent["groq"] = kwargs
+        message = SimpleNamespace(content=GOOD)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=None)
+
+    groq = GroqProvider(api_key="test")
+    groq._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    messages = [Message(role="system", content="s"), Message(role="user", content="u")]
+    for name, provider in (("gemini", gemini), ("groq", groq)):
+        for config_entry in load_config().chain:
+            asyncio.run(provider.generate(config_entry, messages, Answer))
+            temperature = sent[name].temperature if name == "gemini" else sent[name]["temperature"]
+            assert temperature == 0

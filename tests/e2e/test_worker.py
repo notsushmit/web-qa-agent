@@ -234,3 +234,19 @@ def test_clean_load_baseline_collects_uncaught_errors(tmp_path):
     found, clean = asyncio.run(main())
     assert any(f.endswith(error_signature("widget 99 failed")) for f in found), found
     assert clean == set()
+
+
+def test_check_replay_compares_against_the_recording_not_the_expected_verdict(tmp_path):
+    from web_qa_agent.cli import main
+
+    recorder, _ = client(tmp_path, "record", S02_SCRIPT, cassette="cassettes/S02-none.json")
+    result, _ = run(tmp_path, "S02-search.yaml", recorder)
+    recorded = tmp_path / "cassettes" / "S02-none.recorded.json"
+    assert result.verdict == "pass" and json.loads(recorded.read_text())["verdict"] == "pass"
+    args = ["check-replay", "--target", SHOP, "--dir", str(tmp_path / "cassettes")]
+    assert main(args) == 0
+
+    tampered = json.loads(recorded.read_text())
+    tampered["steps"][2]["code"] = "something else"
+    recorded.write_text(json.dumps(tampered))
+    assert main(args) == 1
