@@ -1,0 +1,342 @@
+{
+ "story": "stories/buggy_shop/S05-discount-code.yaml",
+ "bug_flags": "B08",
+ "seed": "0",
+ "verdict": "fail",
+ "reason": "check failed: expect_text text='Discount (WELCOME10 + SAVE5)' negated [criterion 3]",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to Shop all to find and add the items to the basket",
+    "url": "/shop"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/shop\")",
+   "locator": null,
+   "path_after": "/shop"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to the home page since /shop is not found",
+    "url": "/"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/\")",
+   "locator": null,
+   "path_after": "/"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "click",
+    "reason": "Go to Shop all to find items for the basket",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Cast Iron Skillet to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Cast Iron Skillet"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Add Cast Iron Skillet to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "within": {
+     "role": "main",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"main\").filter(has_text=\"Cast Iron Skillet\").get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": {
+     "role": "main",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "click",
+    "reason": "Go back to shop to add more items",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Go to page 4 to find Speckled Mug",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=2"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "click",
+    "reason": "Go to next page of products to find Speckled Mug",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=3"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Speckled Mug to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "fill",
+    "reason": "Change quantity to 2 for Speckled Mug",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity"
+    },
+    "value": "2"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"spinbutton\", name=\"Quantity\", exact=True).fill(\"2\")",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 11,
+   "action": {
+    "kind": "click",
+    "reason": "Add 2 Speckled Mugs to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 12,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to basket to apply discount codes",
+    "url": "/basket"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/basket\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 13,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter WELCOME10 discount code",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "WELCOME10"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"WELCOME10\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 14,
+   "action": {
+    "kind": "click",
+    "reason": "Apply WELCOME10 discount code",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 15,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Verify that WELCOME10 takes off £6.20 with the current basket",
+    "text": "−£6.20",
+    "criterion": 1
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"−£6.20\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 16,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter SAVE5 to replace WELCOME10 and test criterion 3",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "SAVE5"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"SAVE5\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 17,
+   "action": {
+    "kind": "click",
+    "reason": "Apply SAVE5 discount code",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 18,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check if entering SAVE5 replaced WELCOME10 or if both combined (Criterion 3 says entering a new code replaces the old one)",
+    "text": "Discount (WELCOME10 + SAVE5)",
+    "negate": true,
+    "criterion": 3
+   },
+   "status": "failed",
+   "code": "expect(page.locator(\"body\")).not_to_contain_text(\"Discount (WELCOME10 + SAVE5)\")",
+   "locator": null,
+   "path_after": "/basket"
+  }
+ ]
+}

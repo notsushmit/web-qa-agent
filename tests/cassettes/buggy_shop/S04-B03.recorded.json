@@ -1,0 +1,166 @@
+{
+ "story": "stories/buggy_shop/S04-manage-basket.yaml",
+ "bug_flags": "B03",
+ "seed": "0",
+ "verdict": "fail",
+ "reason": "check failed: expect_text text='£50.00' [criterion 1]",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the Speckled Mug page to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "click",
+    "reason": "Add the Speckled Mug to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "click",
+    "reason": "Add another Speckled Mug to satisfy criterion 5 about every add to basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the Shop all page to find the Cast Iron Skillet",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the Cast Iron Skillet page to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Cast Iron Skillet"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "click",
+    "reason": "Add the Cast Iron Skillet to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the basket to verify both items and subtotal of £50.00",
+    "target": {
+     "role": "link",
+     "name": "Basket (3)"
+    },
+    "criterion": 1
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (3)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (3)",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check acceptance criterion 1 for subtotal of £50.00",
+    "text": "£50.00",
+    "criterion": 1
+   },
+   "status": "failed",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"£50.00\")",
+   "locator": null,
+   "path_after": "/basket"
+  }
+ ]
+}

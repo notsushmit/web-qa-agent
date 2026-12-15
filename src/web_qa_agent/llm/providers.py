@@ -31,18 +31,23 @@ def _seconds(value: str | None) -> float | None:
 def classify_gemini(code: int, details) -> ProviderError:
     error = details.get("error", {}) if isinstance(details, dict) else {}
     message = str(error.get("message", ""))[:300]
-    retry_after, per_day = None, False
+    retry_after, per_day, quota_ids = None, False, []
     for item in error.get("details", []) or []:
         kind = str(item.get("@type", ""))
         if kind.endswith("RetryInfo"):
             retry_after = _seconds(item.get("retryDelay"))
         if kind.endswith("QuotaFailure"):
             for violation in item.get("violations", []) or []:
-                if "PerDay" in str(violation.get("quotaId", "")):
+                quota_ids.append(str(violation.get("quotaId", "")))
+                if "PerDay" in quota_ids[-1]:
                     per_day = True
     if code == 429:
+        # Only a per-day quota id means the model is used up until midnight Pacific. A per-minute
+        # quota, or a 429 without details, is temporary: wait or fall back, but keep the entry.
         kind = "quota_exhausted" if per_day else "rate_limit"
-        return ProviderError(kind, f"429 {message}", retry_after)
+        quota = ",".join(quota_ids) or "no quota id"
+        wait = f", retry after {retry_after:g}s" if retry_after else ""
+        return ProviderError(kind, f"429 [{quota}{wait}] {message[:120]}", retry_after)
     if code >= 500:
         return ProviderError("server", f"{code} {message}", retry_after)
     if code in (401, 403):

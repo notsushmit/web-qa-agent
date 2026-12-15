@@ -1,0 +1,593 @@
+{
+ "story": "stories/buggy_shop/S05-discount-code.yaml",
+ "bug_flags": "none",
+ "seed": "0",
+ "verdict": "pass",
+ "reason": "every criterion has a passing check",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to Shop all to find the items needed for the basket.",
+    "url": "/shop"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/shop\")",
+   "locator": null,
+   "path_after": "/shop"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to the home page to start shopping since /shop led to a 404.",
+    "url": "/"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/\")",
+   "locator": null,
+   "path_after": "/"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "click",
+    "reason": "Go to Shop all to find items for the basket.",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Cast Iron Skillet to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Cast Iron Skillet"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Add Cast Iron Skillet to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "checked": false
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "click",
+    "reason": "Go to Shop all to find Speckled Mugs.",
+    "target": {
+     "role": "link",
+     "name": "Shop all"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Shop all\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Go to page 4 to find Speckled Mugs.",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=2"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "click",
+    "reason": "Go to page 3 to find Speckled Mugs.",
+    "target": {
+     "role": "link",
+     "name": "Next"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Next\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Next",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products?page=3"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Speckled Mug to add it to the basket",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Speckled Mug\").get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "fill",
+    "reason": "Change quantity to 2 for Speckled Mug",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity"
+    },
+    "value": "2"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"spinbutton\", name=\"Quantity\", exact=True).fill(\"2\")",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 11,
+   "action": {
+    "kind": "click",
+    "reason": "Add 2 Speckled Mugs to the basket",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    },
+    "checked": false
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 12,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the basket page to apply discount codes",
+    "target": {
+     "role": "link",
+     "name": "Basket (3)"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (3)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (3)",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 13,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter WELCOME10 discount code",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "WELCOME10"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"WELCOME10\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 14,
+   "action": {
+    "kind": "click",
+    "reason": "Apply the WELCOME10 discount code",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 15,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check acceptance criterion 1: WELCOME10 takes off 6.20 on a 62.00 basket",
+    "text": "−£6.20",
+    "criterion": 1
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"−£6.20\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 16,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter SAVE5 discount code to test criterion 3 (replacing WELCOME10)",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "SAVE5",
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"SAVE5\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 17,
+   "action": {
+    "kind": "click",
+    "reason": "Apply the SAVE5 code to test that entering a new code replaces the old one",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 18,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check acceptance criterion 2: SAVE5 takes off £5.00 on a basket of £30.00 or more",
+    "text": "−£5.00",
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"−£5.00\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 19,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check acceptance criterion 3: only one code applies at a time, so old code (WELCOME10) is replaced by SAVE5",
+    "text": "Discount (SAVE5)",
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Discount (SAVE5)\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 20,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter a made-up code to test criterion 4",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "INVALIDCODE",
+    "criterion": 4
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"INVALIDCODE\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 21,
+   "action": {
+    "kind": "click",
+    "reason": "Apply the invalid discount code to test criterion 4",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 22,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check acceptance criterion 4: a made-up code shows an error message and total does not change",
+    "text": "That code isn't recognised.",
+    "criterion": 4
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"That code isn't recognised.\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 23,
+   "action": {
+    "kind": "fill",
+    "reason": "Change quantity of Cast Iron Skillet to 0 or remove items to get subtotal under 30 for criterion 5",
+    "target": {
+     "role": "spinbutton",
+     "name": "Quantity of Cast Iron Skillet"
+    },
+    "value": "0",
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"spinbutton\", name=\"Quantity of Cast Iron Skillet\", exact=True).fill(\"0\")",
+   "locator": {
+    "role": "spinbutton",
+    "name": "Quantity of Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 24,
+   "action": {
+    "kind": "click",
+    "reason": "Click update quantity for Cast Iron Skillet to apply quantity change and bring subtotal under 30",
+    "target": {
+     "role": "button",
+     "name": "Update Cast Iron Skillet"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Update Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Update Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 25,
+   "action": {
+    "kind": "click",
+    "reason": "Click update quantity for Cast Iron Skillet to actually apply the quantity 0 change",
+    "target": {
+     "role": "button",
+     "name": "Update Cast Iron Skillet"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Update Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Update Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 26,
+   "action": {
+    "kind": "click",
+    "reason": "Click update quantity for Cast Iron Skillet to make subtotal under £30.00",
+    "target": {
+     "role": "button",
+     "name": "Update Cast Iron Skillet"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Update Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Update Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 27,
+   "action": {
+    "kind": "click",
+    "reason": "Remove Cast Iron Skillet to bring subtotal under 30.00",
+    "target": {
+     "role": "button",
+     "name": "Remove Cast Iron Skillet"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Remove Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Remove Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 28,
+   "action": {
+    "kind": "fill",
+    "reason": "Enter SAVE5 code on the basket which is now under £30.00",
+    "target": {
+     "role": "textbox",
+     "name": "Discount code"
+    },
+    "value": "SAVE5",
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Discount code\", exact=True).fill(\"SAVE5\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Discount code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 29,
+   "action": {
+    "kind": "click",
+    "reason": "Click apply code to test SAVE5 on a basket under £30.00",
+    "target": {
+     "role": "button",
+     "name": "Apply code"
+    },
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Apply code\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Apply code",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 30,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check that SAVE5 is refused with a message when basket is under £30.00",
+    "text": "SAVE5 needs a basket of £30.00 or more.",
+    "criterion": 5
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"SAVE5 needs a basket of £30.00 or more.\")",
+   "locator": null,
+   "path_after": "/basket"
+  },
+  {
+   "index": 31,
+   "action": {
+    "kind": "done",
+    "reason": "All acceptance criteria have been successfully checked."
+   },
+   "status": "ok",
+   "code": null,
+   "locator": null,
+   "path_after": "/basket"
+  }
+ ]
+}

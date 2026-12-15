@@ -49,8 +49,9 @@ model = "gemma-4-31b-it"
 rpm = 30
 tpm = 16_000
 rpd = 14_400
-# The Gemma docs do not list JSON mode for the Gemini API, so the reply is parsed from text.
-structured_output = false
+# The Gemma docs do not list JSON mode, but a live probe (2026-12-15) showed the Gemini API
+# accepts response_json_schema for this model and returns valid JSON.
+structured_output = true
 thinking_level = "minimal"
 timeout_seconds = 90
 max_output_tokens = 600

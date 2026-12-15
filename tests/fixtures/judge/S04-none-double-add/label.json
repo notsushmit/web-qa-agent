@@ -1,0 +1,8 @@
+{
+  "story": "stories/buggy_shop/S04-manage-basket.yaml",
+  "bug_flags": "none",
+  "worker_verdict": "fail",
+  "judge_should_say": "agent_error",
+  "why": "With no bug flags on, the agent pressed Add to basket twice for the mug (steps 2 and 3), so the basket really held two mugs and its own check for a £50.00 subtotal (criterion 1) failed. The app behaved correctly; a fail here would be a false alarm.",
+  "recorded_with": "system prompt before expect_value was added (2026-12-15); the cassette is kept as data and is not replayed by CI"
+}

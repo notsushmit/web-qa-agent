@@ -271,3 +271,52 @@ def test_live_providers_always_send_temperature_zero():
             asyncio.run(provider.generate(config_entry, messages, Answer))
             temperature = sent[name].temperature if name == "gemini" else sent[name]["temperature"]
             assert temperature == 0
+
+
+def test_only_daily_quota_spends_an_entry_for_the_day(tmp_path):
+    """Per-minute 429s, 429s without details and 503s back off and fall back, then the entry is
+    used again; only a per-day 429 marks it spent until the quota day changes."""
+    from web_qa_agent.llm.providers import classify_gemini
+
+    def quota(quota_id):
+        violation = {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaId": quota_id}],
+        }
+        retry = {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "5s"}
+        return {
+            "error": {
+                "code": 429,
+                "message": "You exceeded your current quota",
+                "details": [violation, retry],
+            }
+        }
+
+    per_minute = classify_gemini(429, quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"))
+    bare = classify_gemini(429, {"error": {"message": "You exceeded your current quota"}})
+    busy = classify_gemini(503, {"error": {"message": "high demand"}})
+    per_day = classify_gemini(429, quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier"))
+    assert [e.kind for e in (per_minute, bare, busy, per_day)] == [
+        "rate_limit",
+        "rate_limit",
+        "server",
+        "quota_exhausted",
+    ]
+    assert "PerMinute" in str(per_minute) and "retry after 5s" in str(per_minute)
+
+    provider = FakeProvider({"a": [per_minute, bare, busy, GOOD]})
+    client, clock, ledger = make([entry("a"), entry("b")], provider, tmp_path)
+    for _ in range(4):
+        ask(client)
+        clock.t += 61  # later steps, after any retry-after has passed
+    assert ledger.snapshot()["entries"]["a"]["exhausted"] is False
+    assert ledger.remaining("a", 1000) == 1000 - 4
+    assert [m for m, _ in provider.calls] == ["a", "b", "a", "b", "a", "b", "a"]
+
+    spent = FakeProvider({"a": [per_day, GOOD]})
+    client, clock, ledger = make([entry("a"), entry("b")], spent, tmp_path / "day")
+    ask(client)
+    clock.t += 61
+    ask(client)
+    assert ledger.snapshot()["entries"]["a"]["exhausted"] is True
+    assert [m for m, _ in spent.calls] == ["a", "b", "b"]

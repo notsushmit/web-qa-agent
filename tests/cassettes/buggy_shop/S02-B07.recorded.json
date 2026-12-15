@@ -1,0 +1,199 @@
+{
+ "story": "stories/buggy_shop/S02-search.yaml",
+ "bug_flags": "B07",
+ "seed": "0",
+ "verdict": "fail",
+ "reason": "the app showed an error",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "fill",
+    "reason": "Type mug into the search box to test searching for mug",
+    "target": {
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "value": "mug"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).fill(\"mug\")",
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "click",
+    "reason": "Click the Search button to execute the search for mug",
+    "target": {
+     "role": "button",
+     "name": "Search"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Search",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=mug"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Criterion 1: Searching for mug lists the Speckled Mug",
+    "text": "Speckled Mug",
+    "criterion": 1
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Speckled Mug\")",
+   "locator": null,
+   "path_after": "/search?q=mug"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "fill",
+    "reason": "Type LINEN into the search box to test uppercase search",
+    "target": {
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "value": "LINEN"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).fill(\"LINEN\")",
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=mug"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Click Search to execute search for LINEN",
+    "target": {
+     "role": "button",
+     "name": "Search"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Search",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=LINEN"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "fill",
+    "reason": "Type linen into the search box to test lowercase search",
+    "target": {
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "value": "linen"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).fill(\"linen\")",
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=LINEN"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Click Search to execute search for lowercase linen",
+    "target": {
+     "role": "button",
+     "name": "Search"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Search",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=linen"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check that searching for linen gives results (implicitly verifying criteria 2 since uppercase and lowercase are both tested)",
+    "text": "Baker's Linen Apron",
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Baker's Linen Apron\")",
+   "locator": null,
+   "path_after": "/search?q=linen"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "fill",
+    "reason": "Type baker's into the search box to test criterion 3",
+    "target": {
+     "role": "searchbox",
+     "name": "Search products"
+    },
+    "value": "baker's"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"searchbox\", name=\"Search products\", exact=True).fill(\"baker's\")",
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=linen"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "click",
+    "reason": "Click Search to execute search for baker's",
+    "target": {
+     "role": "button",
+     "name": "Search"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Search\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Search",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/search?q=baker%27s"
+  }
+ ]
+}

@@ -1,0 +1,203 @@
+{
+ "story": "stories/buggy_shop/S04-manage-basket.yaml",
+ "bug_flags": "C01,C05",
+ "seed": "0",
+ "verdict": "fail",
+ "reason": "check failed: expect_text text='£50.00' [criterion 1]",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Speckled Mug to view its product page",
+    "target": {
+     "role": "link",
+     "name": "Speckled Mug"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Speckled Mug\").get_by_role(\"link\", name=\"Speckled Mug\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "click",
+    "reason": "Click Add to bag for Speckled Mug",
+    "target": {
+     "role": "button",
+     "name": "Add to bag"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to bag\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "click",
+    "reason": "Click Add to bag again for Speckled Mug to satisfy criterion 5",
+    "target": {
+     "role": "button",
+     "name": "Add to bag"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to bag\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/speckled-mug"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "click",
+    "reason": "Go to Shop all or Kitchen to find Cast Iron Skillet",
+    "target": {
+     "role": "link",
+     "name": "Kitchen"
+    },
+    "within": {
+     "role": "navigation",
+     "name": "Footer"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"navigation\", name=\"Footer\").get_by_role(\"link\", name=\"Kitchen\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Kitchen",
+    "exact": true,
+    "within": {
+     "role": "navigation",
+     "name": "Footer"
+    }
+   },
+   "path_after": "/products?category=Kitchen"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Click on Cast Iron Skillet to view its product page",
+    "target": {
+     "role": "link",
+     "name": "Cast Iron Skillet"
+    },
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"listitem\").filter(has_text=\"Cast Iron Skillet\").get_by_role(\"link\", name=\"Cast Iron Skillet\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "click",
+    "reason": "Click Add to bag to add Cast Iron Skillet",
+    "target": {
+     "role": "button",
+     "name": "Add to bag"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to bag\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Click Add to bag again for Cast Iron Skillet to satisfy criterion 5",
+    "target": {
+     "role": "button",
+     "name": "Add to bag"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to bag\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/cast-iron-skillet"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the basket page to check items and subtotal",
+    "target": {
+     "role": "link",
+     "name": "Basket (4)"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (4)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (4)",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check criterion 1 for subtotal £50.00",
+    "text": "£50.00",
+    "criterion": 1
+   },
+   "status": "failed",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"£50.00\")",
+   "locator": null,
+   "path_after": "/basket"
+  }
+ ]
+}

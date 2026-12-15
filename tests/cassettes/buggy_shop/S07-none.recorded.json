@@ -1,0 +1,475 @@
+{
+ "story": "stories/buggy_shop/S07-checkout-validation.yaml",
+ "bug_flags": "none",
+ "seed": "0",
+ "verdict": "fail",
+ "reason": "check failed: expect_text text='Jordan Lindqvist' [criterion 4]",
+ "steps": [
+  {
+   "index": 1,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to the shop to add an item to the basket and proceed to checkout",
+    "url": "/shop"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/shop\")",
+   "locator": null,
+   "path_after": "/shop"
+  },
+  {
+   "index": 2,
+   "action": {
+    "kind": "goto",
+    "reason": "Go to the home page since /shop returned 404",
+    "url": "/"
+   },
+   "status": "ok",
+   "code": "page.goto(BASE_URL + \"/\")",
+   "locator": null,
+   "path_after": "/"
+  },
+  {
+   "index": 3,
+   "action": {
+    "kind": "click",
+    "reason": "Navigate to the shop to add an item to the basket",
+    "target": {
+     "role": "link",
+     "name": "Browse the shop"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Browse the shop\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Browse the shop",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products"
+  },
+  {
+   "index": 4,
+   "action": {
+    "kind": "click",
+    "reason": "Select a product to add to the basket so we can proceed to checkout",
+    "target": {
+     "role": "link",
+     "name": "Ash Wood Serving Board"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Ash Wood Serving Board\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Ash Wood Serving Board",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/ash-wood-serving-board"
+  },
+  {
+   "index": 5,
+   "action": {
+    "kind": "click",
+    "reason": "Add the product to the basket so we can proceed to checkout",
+    "target": {
+     "role": "button",
+     "name": "Add to basket"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Add to basket\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/products/ash-wood-serving-board"
+  },
+  {
+   "index": 6,
+   "action": {
+    "kind": "click",
+    "reason": "Go to the basket to proceed to checkout",
+    "target": {
+     "role": "link",
+     "name": "Basket (1)"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Basket (1)\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Basket (1)",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/basket"
+  },
+  {
+   "index": 7,
+   "action": {
+    "kind": "click",
+    "reason": "Proceed to checkout to test form validation",
+    "target": {
+     "role": "link",
+     "name": "Go to checkout"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Go to checkout\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Go to checkout",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/login?next=/checkout"
+  },
+  {
+   "index": 8,
+   "action": {
+    "kind": "click",
+    "reason": "Click create account to see if we can register or sign in first to proceed to checkout",
+    "target": {
+     "role": "link",
+     "name": "Register for an account"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"link\", name=\"Register for an account\", exact=True).click()",
+   "locator": {
+    "role": "link",
+    "name": "Register for an account",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/register?next=/checkout"
+  },
+  {
+   "index": 9,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the name field to start creating an account before checkout",
+    "target": {
+     "role": "textbox",
+     "name": "Your name"
+    },
+    "value": "Jordan Lindqvist"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Your name\", exact=True).fill(\"Jordan Lindqvist\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Your name",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/register?next=/checkout"
+  },
+  {
+   "index": 10,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the email address for registration",
+    "target": {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    "value": "jordan.lindqvist.607aa5@example.com"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Email address\", exact=True).fill(\"jordan.lindqvist.607aa5@example.com\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/register?next=/checkout"
+  },
+  {
+   "index": 11,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the password field for registration",
+    "target": {
+     "role": "textbox",
+     "name": "Password"
+    },
+    "value": "Qa-7a8b5185-7x"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Password\", exact=True).fill(\"Qa-7a8b5185-7x\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/register?next=/checkout"
+  },
+  {
+   "index": 12,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the confirm password field for registration",
+    "target": {
+     "role": "textbox",
+     "name": "Confirm password"
+    },
+    "value": "Qa-7a8b5185-7x"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Confirm password\", exact=True).fill(\"Qa-7a8b5185-7x\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Confirm password",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/register?next=/checkout"
+  },
+  {
+   "index": 13,
+   "action": {
+    "kind": "click",
+    "reason": "Click the Create account button to finish registration and proceed to checkout",
+    "target": {
+     "role": "button",
+     "name": "Create account"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Create account\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Create account",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 14,
+   "action": {
+    "kind": "click",
+    "reason": "Click Place order with empty address, town, and postcode to test empty form validation per criterion 1",
+    "target": {
+     "role": "button",
+     "name": "Place order"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Place order\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 15,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Check that submitting an empty form points out each missing field per criterion 1",
+    "text": "Please correct the 3 highlighted fields.",
+    "criterion": 1
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Please correct the 3 highlighted fields.\")",
+   "locator": null,
+   "path_after": "/checkout"
+  },
+  {
+   "index": 16,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in the Address field with valid data to prepare for testing email validation",
+    "target": {
+     "role": "textbox",
+     "name": "Address"
+    },
+    "value": "12 Harbour Road"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Address\", exact=True).fill(\"12 Harbour Road\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Address",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 17,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in Town or city to satisfy required fields before testing email rejection",
+    "target": {
+     "role": "textbox",
+     "name": "Town or city"
+    },
+    "value": "Bristol"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Town or city\", exact=True).fill(\"Bristol\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Town or city",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 18,
+   "action": {
+    "kind": "fill",
+    "reason": "Fill in Postcode with valid data to complete all required delivery address fields",
+    "target": {
+     "role": "textbox",
+     "name": "Postcode"
+    },
+    "value": "BS1 4DJ"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Postcode\", exact=True).fill(\"BS1 4DJ\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Postcode",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 19,
+   "action": {
+    "kind": "fill",
+    "reason": "Type an invalid email address (missing domain/at sign part such as sam@example) into the Email address field to test criterion 2",
+    "target": {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    "value": "sam@example"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Email address\", exact=True).fill(\"sam@example\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 20,
+   "action": {
+    "kind": "click",
+    "reason": "Click Place order to submit the form with an invalid email address",
+    "target": {
+     "role": "button",
+     "name": "Place order"
+    }
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Place order\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 21,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Verify that an invalid email address like sam@example is rejected and points out the email field",
+    "text": "Please correct the 1 highlighted field.",
+    "criterion": 2
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Please correct the 1 highlighted field.\")",
+   "locator": null,
+   "path_after": "/checkout"
+  },
+  {
+   "index": 22,
+   "action": {
+    "kind": "fill",
+    "reason": "Type an invalid postcode into the Postcode field to test criterion 3",
+    "target": {
+     "role": "textbox",
+     "name": "Postcode"
+    },
+    "value": "12345"
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"textbox\", name=\"Postcode\", exact=True).fill(\"12345\")",
+   "locator": {
+    "role": "textbox",
+    "name": "Postcode",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 23,
+   "action": {
+    "kind": "click",
+    "reason": "Click Place order to submit the form with an invalid postcode and test criterion 3",
+    "target": {
+     "role": "button",
+     "name": "Place order"
+    },
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "page.get_by_role(\"button\", name=\"Place order\", exact=True).click()",
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "path_after": "/checkout"
+  },
+  {
+   "index": 24,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Verify that an invalid postcode like 12345 is rejected and points out the postcode field",
+    "text": "Enter a valid UK postcode",
+    "criterion": 3
+   },
+   "status": "ok",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Enter a valid UK postcode\")",
+   "locator": null,
+   "path_after": "/checkout"
+  },
+  {
+   "index": 25,
+   "action": {
+    "kind": "expect_text",
+    "reason": "Verify criterion 4 that correctly typed fields like Full name, Address, and Town or city remain filled in after an error occurs",
+    "text": "Jordan Lindqvist",
+    "criterion": 4
+   },
+   "status": "failed",
+   "code": "expect(page.locator(\"body\")).to_contain_text(\"Jordan Lindqvist\")",
+   "locator": null,
+   "path_after": "/checkout"
+  }
+ ]
+}

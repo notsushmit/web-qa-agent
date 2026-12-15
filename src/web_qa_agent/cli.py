@@ -44,9 +44,9 @@ def main(argv: list[str] | None = None) -> int:
     listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
 
-    from dotenv import load_dotenv
+    from dotenv import find_dotenv, load_dotenv
 
-    load_dotenv()  # keys stay in the environment of this process only
+    load_dotenv(find_dotenv(usecwd=True))  # keys stay in this process's environment only
 
     if args.command == "budget":
         from web_qa_agent.llm.client import describe_budget
