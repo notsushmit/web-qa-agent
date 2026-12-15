@@ -24,7 +24,8 @@ ignore = ["B008"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["targets/buggy_shop", "tests"]
-addopts = "-q"
+addopts = "-q -m 'not smoke'"
+markers = ["smoke: needs a running target and a browser (see Makefile)"]
 
 [dependency-groups]
 dev = [
