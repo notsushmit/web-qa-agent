@@ -1,8 +1,8 @@
 """Structured event log (events.jsonl). Names are stable: Phase 6 maps them to spans.
 
 suite.start, suite.end, node.start, node.end, plan.cached, plan.made, flow.dispatch,
-flow.end, compiled.result, llm.call, llm.fallback, llm.spill, heal, reproduce.result,
-judge.decision, judge.override
+flow.end, compiled.result, llm.call, llm.fallback, llm.spill, llm.note (skips, waits, repairs),
+heal, reproduce.result, judge.decision, judge.override
 """
 
 import contextvars
@@ -48,7 +48,9 @@ class EventLog:
                 wait_ms=metrics.wait_ms,
             )
             for item in metrics.events:
-                name = "llm.spill" if item["event"] == "spill" else "llm.fallback"
+                name = {"spill": "llm.spill", "fallback": "llm.fallback"}.get(
+                    item["event"], "llm.note"
+                )
                 self.emit(
                     name,
                     role=role,

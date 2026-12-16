@@ -420,3 +420,12 @@ def test_gemini_maps_connection_errors_to_network(monkeypatch):
     with pytest.raises(ProviderError) as error:
         asyncio.run(provider.generate(load_config().chain[0], messages, Answer))
     assert error.value.kind == "network"
+
+
+def test_when_every_entry_is_only_busy_the_client_waits_instead_of_failing(tmp_path):
+    client, clock, _ = make([entry("a", rpm=1)], None, tmp_path)
+    client.config.retry.max_wait_seconds = 5  # the slot frees after ~60 s, beyond the cap
+    ask(client)
+    second = ask(client)
+    assert second.metrics.model == "a" and 59 <= clock.t <= 66
+    assert [e["event"] for e in second.metrics.events] == ["skip", "wait"]

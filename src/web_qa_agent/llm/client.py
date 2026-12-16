@@ -202,6 +202,7 @@ class LLMClient:
                     f"{first.name} busy for ~{waits[first.name]:.0f}s; {ready[0].name} free now",
                 )
                 events[-1]["avoided_wait_s"] = round(min(waits[first.name], 60.0), 1)
+            requested, busy = False, []
             for entry in order:
                 needed = needed_for(entry)
                 try:
@@ -209,8 +210,10 @@ class LLMClient:
                     reply = await self._attempt(entry, messages, schema, needed, waited)
                     if reply is None:
                         attempts -= 1
+                        busy.append(self.limiter.wait_time(entry, needed))
                         note("skip", entry, "rate limit wait too long")
                         continue
+                    requested = True
                     totals.update(input=reply.input_tokens, output=reply.output_tokens)
                     try:
                         value, text, repaired = parse_reply(reply.text, schema), reply.text, False
@@ -246,6 +249,7 @@ class LLMClient:
                                 f"{entry.model} gave invalid output twice: {str(again)[:300]}"
                             ) from None
                 except ProviderError as error:
+                    requested = True
                     failures += 1
                     note("fallback", entry, f"{error.kind}: {error}")
                     if error.kind not in NO_RETRY:
@@ -268,6 +272,13 @@ class LLMClient:
                 )
                 self.calls.append(metrics)
                 return Completion(value, text, metrics)
+            if busy and not requested:
+                # Every usable entry is only busy: wait for the first free slot (at most a
+                # minute, the limiter window) instead of giving up.
+                pause = min(min(busy), 65.0)
+                note("wait", self.config.chain[0], f"all entries busy; waiting {pause:.0f}s")
+                waited[0] += pause
+                await self.clock.sleep(pause)
         reasons = "; ".join(f"{e['entry']}: {e['detail']}" for e in events[-6:])
         raise ChainExhausted(f"no model in the chain could answer ({reasons})")
 
