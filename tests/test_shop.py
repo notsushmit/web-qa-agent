@@ -148,3 +148,13 @@ def test_odd_input_is_handled(client):
     assert client.post("/basket/add", data={"product_id": "x"}).status_code == 400
     assert client.post("/basket/add", data={"product_id": 10**20}).status_code == 404
     assert client.get(f"/orders/{10**20}").status_code == 200  # sign-in page
+
+
+def test_parallel_requests_do_not_trip_over_sqlite_threads(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def visit(n):
+        return client.get("/products" if n % 2 else "/basket").status_code
+
+    with ThreadPoolExecutor(8) as pool:
+        assert set(pool.map(visit, range(64))) == {200}

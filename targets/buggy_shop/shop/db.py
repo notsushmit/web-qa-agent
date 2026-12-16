@@ -33,7 +33,9 @@ def slugify(name: str) -> str:
 @contextmanager
 def connect(path: Path):
     """One connection per unit of work; commits on success."""
-    conn = sqlite3.connect(path, timeout=10)
+    # FastAPI may open and close a request's connection on different pool threads; one
+    # connection still serves one request at a time, so cross-thread use is safe here.
+    conn = sqlite3.connect(path, timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     try:
         with conn:
