@@ -6,7 +6,7 @@ from pathlib import Path
 
 from web_qa_agent.files import read_finished
 from web_qa_agent.graph.judge import judge
-from web_qa_agent.llm import build_client
+from web_qa_agent.llm import CassetteMiss, LLMAgentError, build_client
 from web_qa_agent.llm.config import ROOT, load_config
 from web_qa_agent.worker.story import Flow, load_story
 
@@ -36,14 +36,26 @@ def story_for(verdict: dict):
 
 async def evaluate(root: Path = FIXTURES, llm=None, entry: str | None = None) -> dict:
     name = f"fixtures-{entry}.json" if entry else "fixtures.json"
-    llm = llm or build_client(cassette_path=CASSETTES / name, config=judge_config(entry))
+    # fresh=False: a retried evaluation reuses the cases it already recorded.
+    llm = llm or build_client(
+        cassette_path=CASSETTES / name, config=judge_config(entry), fresh=False
+    )
     rows = []
     for case in cases(root):
         label = json.loads((case / "label.json").read_text())
         verdict = json.loads((case / "verdict.json").read_text())
         flow = Flow(**verdict["flow"]) if verdict.get("flow") else None
         reproduction = read_finished(case / "repro" / "reproduction.json", ("result",))
-        result = await judge(llm, story_for(verdict), flow, case, verdict, reproduction)
+        try:
+            result = await judge(llm, story_for(verdict), flow, case, verdict, reproduction)
+        except (LLMAgentError, CassetteMiss) as error:
+            result = {
+                "label": "not_judged",
+                "judge_label": None,
+                "model": None,
+                "reason": str(error)[:200],
+                "overrides": [],
+            }
         rows.append(
             {
                 "case": case.name,

@@ -70,9 +70,9 @@ rpm = 5
 tpm = 250_000
 rpd = 20
 structured_output = true
-# This model rejects "minimal"; low is its lightest setting.
+# This model rejects "minimal"; low is its lightest setting. It can take over 90 s to answer.
 thinking_level = "low"
-timeout_seconds = 90
+timeout_seconds = 180
 max_output_tokens = 800
 
 [[judge_chain]]

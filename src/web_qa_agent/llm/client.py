@@ -14,7 +14,7 @@ from pydantic import BaseModel, ValidationError
 from web_qa_agent.llm.cassette import Cassette
 from web_qa_agent.llm.clock import Clock
 from web_qa_agent.llm.config import ChainEntry, LLMConfig, load_config
-from web_qa_agent.llm.errors import ChainExhausted, InvalidOutput, ProviderError
+from web_qa_agent.llm.errors import CassetteMiss, ChainExhausted, InvalidOutput, ProviderError
 from web_qa_agent.llm.ledger import Ledger
 from web_qa_agent.llm.providers import Provider, default_providers
 from web_qa_agent.llm.ratelimit import RateLimiter
@@ -65,6 +65,8 @@ class LLMClient:
         self.rng = rng or random.Random()
         self.calls: list[CallMetrics] = []
         self.listeners: list = []  # called with each call's metrics (event log)
+        # Record mode on a kept cassette (retry or resume): reuse replies already recorded.
+        self.reuse_recorded = False
 
     async def complete(self, messages: list[Message], schema: type[T]) -> Completion[T]:
         if os.environ.get("WEB_QA_FORBID_LLM") == "1":
@@ -76,6 +78,15 @@ class LLMClient:
             completion = self._replay(messages, schema, started)
             self._notify(completion)
             return completion
+        if self.mode == "record" and self.reuse_recorded and self.cassette.interactions:
+            # Recording on top of a kept cassette (a retried batch): reuse what is recorded.
+            try:
+                completion = self._replay(messages, schema, started)
+            except CassetteMiss:
+                completion = None
+            if completion is not None:
+                self._notify(completion)
+                return completion
         completion = await self._call_chain(messages, schema, started)
         self._notify(completion)
         if self.mode == "record":
@@ -307,7 +318,7 @@ def build_client(
     if mode == "record" and cassette and cassette.interactions and fresh:
         cassette.interactions = []  # a new recording replaces the old one (not on resume)
     config = config or load_config()
-    return LLMClient(
+    client = LLMClient(
         config,
         default_providers(),
         shared_limiter(config.limits.rate_headroom),
@@ -315,6 +326,8 @@ def build_client(
         mode,
         cassette,
     )
+    client.reuse_recorded = not fresh
+    return client
 
 
 def describe_budget(ledger: Ledger, config: LLMConfig) -> list[dict]:
