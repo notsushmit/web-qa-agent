@@ -1,0 +1,57 @@
+{
+ "key": "6543bf369ec95e17",
+ "planner_version": "1",
+ "story": "S02",
+ "target": "buggy_shop",
+ "source": "planner",
+ "notes": [
+  "attempt 1: 5 flows; at most 4 allowed"
+ ],
+ "flows": [
+  {
+   "id": "S02-F1",
+   "story_id": "S02",
+   "criteria": [
+    1,
+    5
+   ],
+   "preconditions": [
+    "The Speckled Mug exists in the product catalogue."
+   ],
+   "instruction": "Open the Wrenfield web app, locate the search box, type the word \"mug\" and submit the search. Verify that the search results page lists the Speckled Mug. Then, click on the Speckled Mug from the search results and verify that the browser successfully opens its dedicated product page."
+  },
+  {
+   "id": "S02-F2",
+   "story_id": "S02",
+   "criteria": [
+    2
+   ],
+   "preconditions": [
+    "Linen products exist in the product catalogue."
+   ],
+   "instruction": "Open the Wrenfield web app, search for \"LINEN\" in uppercase, and note the results. Then perform a new search for \"linen\" in lowercase. Verify that both searches return the exact same list of results."
+  },
+  {
+   "id": "S02-F3",
+   "story_id": "S02",
+   "criteria": [
+    3
+   ],
+   "preconditions": [
+    "The Baker's Linen Apron exists in the product catalogue."
+   ],
+   "instruction": "Open the Wrenfield web app, enter the search term \"baker's\" into the search box, and submit. Verify that the Baker's Linen Apron appears in the search results."
+  },
+  {
+   "id": "S02-F4",
+   "story_id": "S02",
+   "criteria": [
+    4
+   ],
+   "preconditions": [
+    "The product \"bicycle\" is not sold in the shop."
+   ],
+   "instruction": "Open the Wrenfield web app, type \"bicycle\" into the search box, and submit the search. Verify that a message indicating nothing was found is displayed on the screen."
+  }
+ ]
+}

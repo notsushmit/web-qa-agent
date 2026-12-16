@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test e2e up down smoke budget replay compile compiled-test compiled-cosmetic heal-eval
+.PHONY: setup lint fmt test e2e up down smoke budget replay compile compiled-test compiled-cosmetic heal-eval suite-replay
 
 setup:
 	uv sync
@@ -36,6 +36,7 @@ smoke:
 
 # replay every recorded buggy-shop run with no LLM calls; verdicts and steps must match
 SHOP_DATE ?= 2026-01-15
+COMMA := ,
 replay:
 	for flags in $$(uv run web-qa-agent recorded-flags --dir tests/cassettes/buggy_shop); do \
 	  BUG_FLAGS=$$flags TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d buggy-shop && \
@@ -67,3 +68,12 @@ compiled-cosmetic:
 # heal and mask evaluation (no LLM); writes runs/heal-eval/results.json
 heal-eval:
 	uv run web-qa-agent heal-eval
+
+# the recorded suite (Task 6 flags) replayed with three workers and no LLM; must conclude the same
+SUITE_FLAGS ?= B01,B02,B05,B07,B08
+suite-replay:
+	BUG_FLAGS=$(SUITE_FLAGS) TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d buggy-shop
+	LLM_MODE=replay uv run web-qa-agent suite --target http://localhost:8100 \
+	  --stories stories/buggy_shop --only S02,S05,S07 --mode explore --workers 3 \
+	  --bug-flags $(SUITE_FLAGS) --reset \
+	  --check tests/cassettes/suite/buggy_shop/$(subst $(COMMA),+,$(SUITE_FLAGS))-explore.expected.json

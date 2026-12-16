@@ -70,6 +70,14 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--seed", default="0")
     suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
     suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
+    suite.add_argument(
+        "--save-expected",
+        type=Path,
+        help="write what this run concluded (verdicts, reproductions, judge)",
+    )
+    suite.add_argument(
+        "--check", type=Path, help="fail unless the run concludes exactly what this file recorded"
+    )
 
     judge_eval = commands.add_parser("judge-eval", help="judge accuracy on tests/fixtures/judge")
     judge_eval.add_argument("--entry", help="only this judge chain entry, e.g. flash-3.8")
@@ -149,6 +157,17 @@ def main(argv: list[str] | None = None) -> int:
             f"LLM calls: {summary['llm']['calls']} ({summary['llm']['models']}), "
             f"{summary['seconds']} s"
         )
+        from web_qa_agent.graph.expected import differences, save
+
+        if args.save_expected:
+            save(summary, args.save_expected)
+            print(f"saved conclusions to {args.save_expected}")
+        if args.check:
+            problems = differences(summary, args.check)
+            for problem in problems:
+                print(f"DIFFERENT {problem}")
+            print("same as recorded" if not problems else f"{len(problems)} differences")
+            return 1 if problems else 0
         return 0
 
     if args.command == "judge-eval":

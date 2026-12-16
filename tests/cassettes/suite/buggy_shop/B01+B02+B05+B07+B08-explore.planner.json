@@ -1,0 +1,97 @@
+{
+ "version": 1,
+ "interactions": [
+  {
+   "key": "4c34199574af434c0cb1fe58",
+   "schema": "PlanOut",
+   "request": [
+    {
+     "role": "system",
+     "content": "You plan manual test runs. You get one user story with numbered acceptance criteria\nand a short description of the web app. Split the story into flows. A tester runs each flow on\nits own, in a fresh browser, with a brand-new user account if one is needed.\n\nRules:\n1. Every criterion number appears in at least one flow.\n2. Criteria that can be checked on their own go in separate flows. In particular, never put two\n   different invalid inputs in one flow, because one error message could hide the other.\n3. Criteria that depend on each other stay in one flow: when checking one needs the state\n   another one creates (for example \"change the quantity, then browse away and come back\").\n4. Each flow lists its preconditions: what the tester must set up first, such as \"signed-in\n   shopper\" or \"Speckled Mug in the basket\".\n5. Each flow has a one-paragraph instruction in plain English: what to do and what to check,\n   using the values the criteria give.\n6. Use as few flows as the rules allow, and at most 4.\n\nReply with JSON only: {\"flows\": [{\"criteria\": [1, 2], \"preconditions\": [\"...\"],\n\"instruction\": \"...\"}]}"
+    },
+    {
+     "role": "user",
+     "content": "App: Wrenfield, a small online homeware shop. Customers browse a catalogue with categories and pages, search, open product pages, add items to a basket, change quantities, apply discount codes, register, sign in, check out with a delivery address and delivery method, and look at their past orders. Checkout needs a signed-in customer and a non-empty basket.\n\nSTORY S02: Search for a product\nI know roughly what I want, so I type it into the search box instead of browsing. I don't bother with capital letters.\n\nAcceptance criteria:\n1. Searching for \"mug\" lists the Speckled Mug.\n2. Searching for \"LINEN\" or \"linen\" gives the same results.\n3. Searching for \"baker's\" finds the Baker's Linen Apron.\n4. Searching for something the shop doesn't sell, such as \"bicycle\", says nothing was found.\n5. I can open a product from the results.\n\nReply with the JSON plan."
+    }
+   ],
+   "text": "{\n  \"flows\": [\n    {\n      \"criteria\": [1],\n      \"preconditions\": [\"The Speckled Mug exists in the product catalogue.\"],\n      \"instruction\": \"Open the Wrenfield web app, locate the search box, type the word \\\"mug\\\" and submit the search. Verify that the search results page lists the Speckled Mug.\"\n    },\n    {\n      \"criteria\": [2],\n      \"preconditions\": [\"Linen products exist in the product catalogue.\"],\n      \"instruction\": \"Open the Wrenfield web app, search for \\\"LINEN\\\" in uppercase, and note the results. Then perform a new search for \\\"linen\\\" in lowercase. Verify that both searches return the exact same list of results.\"\n    },\n    {\n      \"criteria\": [3],\n      \"preconditions\": [\"The Baker's Linen Apron exists in the product catalogue.\"],\n      \"instruction\": \"Open the Wrenfield web app, enter the search term \\\"baker's\\\" into the search box, and submit. Verify that the Baker's Linen Apron appears in the search results.\"\n    },\n    {\n      \"criteria\": [4],\n      \"preconditions\": [\"The product \\\"bicycle\\\" is not sold in the shop.\"],\n      \"instruction\": \"Open the Wrenfield web app, type \\\"bicycle\\\" into the search box, and submit the search. Verify that a message indicating nothing was found is displayed on the screen.\"\n    },\n    {\n      \"criteria\": [5],\n      \"preconditions\": [\"At least one product is available in the catalogue.\"],\n      \"instruction\": \"Open the Wrenfield web app, search for a valid product such as \\\"mug\\\", and click on the product from the search results. Verify that the browser successfully opens the dedicated product page for that item.\"\n    }\n  ]\n}",
+   "entry": "flash-lite-3.5",
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input_tokens": 491,
+    "output_tokens": 397
+   }
+  },
+  {
+   "key": "1420e25ae22355bb5111f318",
+   "schema": "PlanOut",
+   "request": [
+    {
+     "role": "system",
+     "content": "You plan manual test runs. You get one user story with numbered acceptance criteria\nand a short description of the web app. Split the story into flows. A tester runs each flow on\nits own, in a fresh browser, with a brand-new user account if one is needed.\n\nRules:\n1. Every criterion number appears in at least one flow.\n2. Criteria that can be checked on their own go in separate flows. In particular, never put two\n   different invalid inputs in one flow, because one error message could hide the other.\n3. Criteria that depend on each other stay in one flow: when checking one needs the state\n   another one creates (for example \"change the quantity, then browse away and come back\").\n4. Each flow lists its preconditions: what the tester must set up first, such as \"signed-in\n   shopper\" or \"Speckled Mug in the basket\".\n5. Each flow has a one-paragraph instruction in plain English: what to do and what to check,\n   using the values the criteria give.\n6. Use as few flows as the rules allow, and at most 4.\n\nReply with JSON only: {\"flows\": [{\"criteria\": [1, 2], \"preconditions\": [\"...\"],\n\"instruction\": \"...\"}]}"
+    },
+    {
+     "role": "user",
+     "content": "App: Wrenfield, a small online homeware shop. Customers browse a catalogue with categories and pages, search, open product pages, add items to a basket, change quantities, apply discount codes, register, sign in, check out with a delivery address and delivery method, and look at their past orders. Checkout needs a signed-in customer and a non-empty basket.\n\nSTORY S02: Search for a product\nI know roughly what I want, so I type it into the search box instead of browsing. I don't bother with capital letters.\n\nAcceptance criteria:\n1. Searching for \"mug\" lists the Speckled Mug.\n2. Searching for \"LINEN\" or \"linen\" gives the same results.\n3. Searching for \"baker's\" finds the Baker's Linen Apron.\n4. Searching for something the shop doesn't sell, such as \"bicycle\", says nothing was found.\n5. I can open a product from the results.\n\nReply with the JSON plan."
+    },
+    {
+     "role": "assistant",
+     "content": "{\"flows\":[{\"criteria\":[1],\"preconditions\":[\"The Speckled Mug exists in the product catalogue.\"],\"instruction\":\"Open the Wrenfield web app, locate the search box, type the word \\\"mug\\\" and submit the search. Verify that the search results page lists the Speckled Mug.\"},{\"criteria\":[2],\"preconditions\":[\"Linen products exist in the product catalogue.\"],\"instruction\":\"Open the Wrenfield web app, search for \\\"LINEN\\\" in uppercase, and note the results. Then perform a new search for \\\"linen\\\" in lowercase. Verify that both searches return the exact same list of results.\"},{\"criteria\":[3],\"preconditions\":[\"The Baker's Linen Apron exists in the product catalogue.\"],\"instruction\":\"Open the Wrenfield web app, enter the search term \\\"baker's\\\" into the search box, and submit. Verify that the Baker's Linen Apron appears in the search results.\"},{\"criteria\":[4],\"preconditions\":[\"The product \\\"bicycle\\\" is not sold in the shop.\"],\"instruction\":\"Open the Wrenfield web app, type \\\"bicycle\\\" into the search box, and submit the search. Verify that a message indicating nothing was found is displayed on the screen.\"},{\"criteria\":[5],\"preconditions\":[\"At least one product is available in the catalogue.\"],\"instruction\":\"Open the Wrenfield web app, search for a valid product such as \\\"mug\\\", and click on the product from the search results. Verify that the browser successfully opens the dedicated product page for that item.\"}]}"
+    },
+    {
+     "role": "user",
+     "content": "That plan is invalid: 5 flows; at most 4 allowed. Reply with a corrected JSON plan."
+    }
+   ],
+   "text": "{\n  \"flows\": [\n    {\n      \"criteria\": [1, 5],\n      \"preconditions\": [\n        \"The Speckled Mug exists in the product catalogue.\"\n      ],\n      \"instruction\": \"Open the Wrenfield web app, locate the search box, type the word \\\"mug\\\" and submit the search. Verify that the search results page lists the Speckled Mug. Then, click on the Speckled Mug from the search results and verify that the browser successfully opens its dedicated product page.\"\n    },\n    {\n      \"criteria\": [2],\n      \"preconditions\": [\n        \"Linen products exist in the product catalogue.\"\n      ],\n      \"instruction\": \"Open the Wrenfield web app, search for \\\"LINEN\\\" in uppercase, and note the results. Then perform a new search for \\\"linen\\\" in lowercase. Verify that both searches return the exact same list of results.\"\n    },\n    {\n      \"criteria\": [3],\n      \"preconditions\": [\n        \"The Baker's Linen Apron exists in the product catalogue.\"\n      ],\n      \"instruction\": \"Open the Wrenfield web app, enter the search term \\\"baker's\\\" into the search box, and submit. Verify that the Baker's Linen Apron appears in the search results.\"\n    },\n    {\n      \"criteria\": [4],\n      \"preconditions\": [\n        \"The product \\\"bicycle\\\" is not sold in the shop.\"\n      ],\n      \"instruction\": \"Open the Wrenfield web app, type \\\"bicycle\\\" into the search box, and submit the search. Verify that a message indicating nothing was found is displayed on the screen.\"\n    }\n  ]\n}",
+   "entry": "flash-lite-3.5",
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input_tokens": 823,
+    "output_tokens": 370
+   }
+  },
+  {
+   "key": "1db7bd0acf1b885cfecd5877",
+   "schema": "PlanOut",
+   "request": [
+    {
+     "role": "system",
+     "content": "You plan manual test runs. You get one user story with numbered acceptance criteria\nand a short description of the web app. Split the story into flows. A tester runs each flow on\nits own, in a fresh browser, with a brand-new user account if one is needed.\n\nRules:\n1. Every criterion number appears in at least one flow.\n2. Criteria that can be checked on their own go in separate flows. In particular, never put two\n   different invalid inputs in one flow, because one error message could hide the other.\n3. Criteria that depend on each other stay in one flow: when checking one needs the state\n   another one creates (for example \"change the quantity, then browse away and come back\").\n4. Each flow lists its preconditions: what the tester must set up first, such as \"signed-in\n   shopper\" or \"Speckled Mug in the basket\".\n5. Each flow has a one-paragraph instruction in plain English: what to do and what to check,\n   using the values the criteria give.\n6. Use as few flows as the rules allow, and at most 4.\n\nReply with JSON only: {\"flows\": [{\"criteria\": [1, 2], \"preconditions\": [\"...\"],\n\"instruction\": \"...\"}]}"
+    },
+    {
+     "role": "user",
+     "content": "App: Wrenfield, a small online homeware shop. Customers browse a catalogue with categories and pages, search, open product pages, add items to a basket, change quantities, apply discount codes, register, sign in, check out with a delivery address and delivery method, and look at their past orders. Checkout needs a signed-in customer and a non-empty basket.\n\nSTORY S05: Use a discount code\nI have a discount code from a leaflet and want to see the money come off before I order.\n\nAcceptance criteria:\n1. With two Speckled Mugs and one Cast Iron Skillet (£62.00), WELCOME10 takes off £6.20.\n2. With the same basket, entering SAVE5 takes off £5.00 (it needs a subtotal of £30.00 or more).\n3. Only one code applies at a time; entering a new code replaces the old one.\n4. A made-up code is refused with a message and the total does not change.\n5. SAVE5 is refused on a basket under £30.00.\n\nReply with the JSON plan."
+    }
+   ],
+   "text": "{\"flows\": [{\"criteria\": [1, 2, 3], \"preconditions\": [\"Two Speckled Mugs and one Cast Iron Skillet in the basket\"], \"instruction\": \"Navigate to the basket page. Enter the code WELCOME10 and verify the total reduces by 6.20. Then, enter the code SAVE5 and verify that the discount updates to 5.00, replacing the previous discount. Finally, re-enter WELCOME10 and verify it replaces the SAVE5 discount, confirming that only one code applies at a time.\"}, {\"criteria\": [4], \"preconditions\": [\"Two Speckled Mugs and one Cast Iron Skillet in the basket\"], \"instruction\": \"Navigate to the basket page. Enter a made-up code like INVALID123 and click apply. Verify that an error message is displayed and the basket total remains unchanged.\"}, {\"criteria\": [5], \"preconditions\": [\"One Speckled Mug in the basket (total under 30.00)\"], \"instruction\": \"Navigate to the basket page with a subtotal under 30.00. Enter the code SAVE5 and click apply. Verify that the system displays an error message indicating the code is invalid for this basket and that no discount is applied to the total.\"}]}",
+   "entry": "flash-lite-3.1",
+   "model": "gemini-3.1-flash-lite",
+   "usage": {
+    "input_tokens": 522,
+    "output_tokens": 268
+   }
+  },
+  {
+   "key": "47da51a4d74fc02cdb130903",
+   "schema": "PlanOut",
+   "request": [
+    {
+     "role": "system",
+     "content": "You plan manual test runs. You get one user story with numbered acceptance criteria\nand a short description of the web app. Split the story into flows. A tester runs each flow on\nits own, in a fresh browser, with a brand-new user account if one is needed.\n\nRules:\n1. Every criterion number appears in at least one flow.\n2. Criteria that can be checked on their own go in separate flows. In particular, never put two\n   different invalid inputs in one flow, because one error message could hide the other.\n3. Criteria that depend on each other stay in one flow: when checking one needs the state\n   another one creates (for example \"change the quantity, then browse away and come back\").\n4. Each flow lists its preconditions: what the tester must set up first, such as \"signed-in\n   shopper\" or \"Speckled Mug in the basket\".\n5. Each flow has a one-paragraph instruction in plain English: what to do and what to check,\n   using the values the criteria give.\n6. Use as few flows as the rules allow, and at most 4.\n\nReply with JSON only: {\"flows\": [{\"criteria\": [1, 2], \"preconditions\": [\"...\"],\n\"instruction\": \"...\"}]}"
+    },
+    {
+     "role": "user",
+     "content": "App: Wrenfield, a small online homeware shop. Customers browse a catalogue with categories and pages, search, open product pages, add items to a basket, change quantities, apply discount codes, register, sign in, check out with a delivery address and delivery method, and look at their past orders. Checkout needs a signed-in customer and a non-empty basket.\n\nSTORY S07: Get told when my checkout details are wrong\nIf I mistype something on the checkout form, I want to be told before the order goes through.\n\nAcceptance criteria:\n1. Submitting an empty form points out each missing field and places no order.\n2. An email address such as \"sam.example.com\" or \"sam@example\" is rejected.\n3. A postcode such as \"12345\" is rejected.\n4. Whatever I already typed correctly is still filled in after an error.\n\nReply with the JSON plan."
+    }
+   ],
+   "text": "{\"flows\": [{\"criteria\": [1, 4], \"preconditions\": [\"signed-in shopper\", \"Speckled Mug in the basket\"], \"instruction\": \"Go to the checkout page with items in your basket. Leave all form fields completely empty and click the submit button. Check that error messages appear pointing out each missing required field and that no order is placed.\"}, {\"criteria\": [2, 4], \"preconditions\": [\"signed-in shopper\", \"Speckled Mug in the basket\"], \"instruction\": \"Go to the checkout page, fill in all valid address and delivery details, but enter an invalid email address such as sam.example.com in the email field. Submit the form and verify that an error is shown for the email field while all other correctly typed information remains filled in.\"}, {\"criteria\": [3, 4], \"preconditions\": [\"signed-in shopper\", \"Speckled Mug in the basket\"], \"instruction\": \"Go to the checkout page, fill in all valid details including a correct email, but enter an invalid postcode such as 12345. Submit the form and check that the postcode error is displayed and the rest of your correctly typed inputs are preserved.\"}]}",
+   "entry": "flash-lite-3.5",
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input_tokens": 476,
+    "output_tokens": 250
+   }
+  }
+ ]
+}

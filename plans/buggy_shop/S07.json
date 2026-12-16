@@ -1,0 +1,49 @@
+{
+ "key": "4d1b05219294f3fe",
+ "planner_version": "1",
+ "story": "S07",
+ "target": "buggy_shop",
+ "source": "planner",
+ "notes": [],
+ "flows": [
+  {
+   "id": "S07-F1",
+   "story_id": "S07",
+   "criteria": [
+    1,
+    4
+   ],
+   "preconditions": [
+    "signed-in shopper",
+    "Speckled Mug in the basket"
+   ],
+   "instruction": "Go to the checkout page with items in your basket. Leave all form fields completely empty and click the submit button. Check that error messages appear pointing out each missing required field and that no order is placed."
+  },
+  {
+   "id": "S07-F2",
+   "story_id": "S07",
+   "criteria": [
+    2,
+    4
+   ],
+   "preconditions": [
+    "signed-in shopper",
+    "Speckled Mug in the basket"
+   ],
+   "instruction": "Go to the checkout page, fill in all valid address and delivery details, but enter an invalid email address such as sam.example.com in the email field. Submit the form and verify that an error is shown for the email field while all other correctly typed information remains filled in."
+  },
+  {
+   "id": "S07-F3",
+   "story_id": "S07",
+   "criteria": [
+    3,
+    4
+   ],
+   "preconditions": [
+    "signed-in shopper",
+    "Speckled Mug in the basket"
+   ],
+   "instruction": "Go to the checkout page, fill in all valid details including a correct email, but enter an invalid postcode such as 12345. Submit the form and check that the postcode error is displayed and the rest of your correctly typed inputs are preserved."
+  }
+ ]
+}

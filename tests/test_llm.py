@@ -429,3 +429,18 @@ def test_when_every_entry_is_only_busy_the_client_waits_instead_of_failing(tmp_p
     second = ask(client)
     assert second.metrics.model == "a" and 59 <= clock.t <= 66
     assert [e["event"] for e in second.metrics.events] == ["skip", "wait"]
+
+
+def test_clients_built_in_one_process_share_one_ledger(tmp_path, monkeypatch):
+    from web_qa_agent.llm import client as client_module
+    from web_qa_agent.llm.client import build_client
+
+    monkeypatch.setenv("LLM_LEDGER", str(tmp_path / "ledger.json"))
+    monkeypatch.setattr(client_module, "_SHARED", {})
+    worker = build_client("live")
+    judge = build_client("live", config=load_config().for_role("judge"))
+    assert worker.ledger is judge.ledger
+    worker.ledger.record_request("flash-lite-3.5")
+    judge.ledger.record_request("flash-lite-3.5")
+    saved = json.loads((tmp_path / "ledger.json").read_text())
+    assert saved["entries"]["flash-lite-3.5"]["requests"] == 2

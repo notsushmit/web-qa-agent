@@ -1,0 +1,45 @@
+{
+ "key": "0a0460a42c79e12b",
+ "planner_version": "1",
+ "story": "S05",
+ "target": "buggy_shop",
+ "source": "planner",
+ "notes": [],
+ "flows": [
+  {
+   "id": "S05-F1",
+   "story_id": "S05",
+   "criteria": [
+    1,
+    2,
+    3
+   ],
+   "preconditions": [
+    "Two Speckled Mugs and one Cast Iron Skillet in the basket"
+   ],
+   "instruction": "Navigate to the basket page. Enter the code WELCOME10 and verify the total reduces by 6.20. Then, enter the code SAVE5 and verify that the discount updates to 5.00, replacing the previous discount. Finally, re-enter WELCOME10 and verify it replaces the SAVE5 discount, confirming that only one code applies at a time."
+  },
+  {
+   "id": "S05-F2",
+   "story_id": "S05",
+   "criteria": [
+    4
+   ],
+   "preconditions": [
+    "Two Speckled Mugs and one Cast Iron Skillet in the basket"
+   ],
+   "instruction": "Navigate to the basket page. Enter a made-up code like INVALID123 and click apply. Verify that an error message is displayed and the basket total remains unchanged."
+  },
+  {
+   "id": "S05-F3",
+   "story_id": "S05",
+   "criteria": [
+    5
+   ],
+   "preconditions": [
+    "One Speckled Mug in the basket (total under 30.00)"
+   ],
+   "instruction": "Navigate to the basket page with a subtotal under 30.00. Enter the code SAVE5 and click apply. Verify that the system displays an error message indicating the code is invalid for this basket and that no discount is applied to the total."
+  }
+ ]
+}

@@ -311,6 +311,14 @@ def summarize(calls: list[CallMetrics]) -> dict:
 _SHARED: dict[str, object] = {}
 
 
+def shared_ledger() -> Ledger:
+    """One ledger object per process: separate objects over one file overwrote each other's
+    counts (found when the planner, worker and judge clients ran in one suite)."""
+    if "ledger" not in _SHARED:
+        _SHARED["ledger"] = Ledger()
+    return _SHARED["ledger"]
+
+
 def shared_limiter(headroom: float = 1.0) -> RateLimiter:
     """One limiter per process, so parallel workers share the same limits."""
     if "limiter" not in _SHARED:
@@ -335,7 +343,7 @@ def build_client(
         config,
         default_providers(),
         shared_limiter(config.limits.rate_headroom),
-        None if mode == "replay" else Ledger(),
+        None if mode == "replay" else shared_ledger(),
         mode,
         cassette,
     )
