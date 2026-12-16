@@ -366,3 +366,17 @@ def test_invalid_reply_without_capacity_to_repair_moves_down_the_chain(tmp_path)
         "no capacity to repair an invalid reply"
     ]
     assert [m for m, _ in provider.calls] == ["a", "b"]
+
+
+def test_spill_uses_a_free_entry_instead_of_waiting_and_is_not_a_fallback(tmp_path):
+    provider = FakeProvider()
+    client, clock, _ = make([entry("a", rpm=1), entry("b", rpm=1)], provider, tmp_path)
+    first, second = ask(client), ask(client)
+    assert (first.metrics.model, second.metrics.model) == ("a", "b")
+    assert clock.t == 0  # nobody waited
+    assert [e["event"] for e in second.metrics.events] == ["spill"]
+    assert "a busy" in second.metrics.events[0]["detail"]
+    assert not second.metrics.fallback_used
+    third = ask(client)  # both busy now: wait for the one that frees first, in chain order
+    assert third.metrics.model == "a" and 59 <= clock.t <= 61
+    assert client.summary()["spills"] == 1 and client.summary()["fallbacks"] == 0

@@ -150,23 +150,40 @@ class LLMClient:
             events.append(event)
             log.info("llm %s on %s: %s", kind, entry.name, detail)
 
+        def needed_for(entry: ChainEntry) -> int:
+            return estimate + entry.max_output_tokens
+
         for _ in range(self.config.retry.max_passes):
+            usable = []
             for entry in self.config.chain:
                 provider = self.providers.get(entry.provider)
-                needed = estimate + entry.max_output_tokens
                 if provider is None or not provider.available():
                     note("skip", entry, "no API key or provider not installed")
-                    continue
-                if self.ledger.remaining(entry.name, entry.rpd) <= 0:
+                elif self.ledger.remaining(entry.name, entry.rpd) <= 0:
                     note("skip", entry, "daily quota used up")
-                    continue
-                if needed > self.limiter.tpm(entry):
+                elif needed_for(entry) > self.limiter.tpm(entry):
                     note(
                         "skip",
                         entry,
-                        f"request of ~{needed} tokens exceeds {self.limiter.tpm(entry)} usable TPM",
+                        f"request of ~{needed_for(entry)} tokens exceeds "
+                        f"{self.limiter.tpm(entry)} usable TPM",
                     )
-                    continue
+                else:
+                    usable.append(entry)
+            # Spill: an entry that has capacity now goes before a busy one ahead of it in the
+            # chain. Busy entries are still tried afterwards, waiting up to max_wait_seconds.
+            waits = {e.name: self.limiter.wait_time(e, needed_for(e)) for e in usable}
+            ready = [e for e in usable if waits[e.name] == 0]
+            order = ready + [e for e in usable if waits[e.name] > 0]
+            if ready and usable[0] is not ready[0]:
+                first = usable[0]
+                note(
+                    "spill",
+                    ready[0],
+                    f"{first.name} busy for ~{waits[first.name]:.0f}s; {ready[0].name} free now",
+                )
+            for entry in order:
+                needed = needed_for(entry)
                 try:
                     attempts += 1
                     reply = await self._attempt(entry, messages, schema, needed)
@@ -221,7 +238,7 @@ class LLMClient:
                     input_tokens=totals["input"],
                     output_tokens=totals["output"],
                     cache_hit=False,
-                    fallback_used=entry is not self.config.chain[0] or failures > 0,
+                    fallback_used=failures > 0,
                     attempts=attempts,
                     repaired=repaired,
                     events=events,
@@ -249,6 +266,7 @@ def summarize(calls: list[CallMetrics]) -> dict:
         "input_tokens": sum(c.input_tokens for c in calls),
         "output_tokens": sum(c.output_tokens for c in calls),
         "fallbacks": sum(c.fallback_used for c in calls),
+        "spills": sum(any(e["event"] == "spill" for e in c.events) for c in calls),
         "repairs": sum(c.repaired for c in calls),
         "models": dict(by_model),
         "latency_ms_total": sum(c.latency_ms for c in calls),
