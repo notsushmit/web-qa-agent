@@ -1,6 +1,7 @@
 """Provider adapters. Each turns messages into one reply or a classified ProviderError."""
 
 import asyncio
+import contextlib
 import os
 import re
 from typing import Protocol
@@ -18,6 +19,18 @@ class Provider(Protocol):
     async def generate(
         self, entry: ChainEntry, messages: list[Message], schema: type[BaseModel]
     ) -> RawReply: ...
+
+
+def _network_errors() -> tuple[type[BaseException], ...]:
+    """Transport failures: the request may never have reached the provider."""
+    found: list[type[BaseException]] = [ConnectionError, OSError]
+    for module in ("httpx", "httpx2"):
+        with contextlib.suppress(ImportError, AttributeError):
+            found.append(__import__(module).TransportError)
+    return tuple(found)
+
+
+NETWORK_ERRORS = _network_errors()
 
 
 def _seconds(value: str | None) -> float | None:
@@ -113,6 +126,8 @@ class GeminiProvider:
             raise ProviderError("timeout", f"no reply in {entry.timeout_seconds}s") from error
         except errors.APIError as error:
             raise classify_gemini(error.code, error.details) from None
+        except NETWORK_ERRORS as error:
+            raise ProviderError("network", f"connection failed: {type(error).__name__}") from error
         usage = response.usage_metadata
         return RawReply(
             text=response.text or "",

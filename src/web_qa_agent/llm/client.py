@@ -146,6 +146,8 @@ class LLMClient:
         try:
             reply = await self.providers[entry.provider].generate(entry, messages, schema)
         except ProviderError as error:
+            if error.kind == "network":
+                self.ledger.forget_request(entry.name)  # never reached the provider
             if error.kind == "quota_exhausted":
                 self.ledger.mark_exhausted(entry.name)
             if error.retry_after:

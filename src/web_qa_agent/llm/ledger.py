@@ -49,6 +49,12 @@ class Ledger:
         self._row(name)["requests"] += 1
         self._save()
 
+    def forget_request(self, name: str) -> None:
+        """Undo record_request for a call that never reached the provider (network failure)."""
+        row = self._row(name)
+        row["requests"] = max(0, row["requests"] - 1)
+        self._save()
+
     def record_tokens(self, name: str, input_tokens: int, output_tokens: int) -> None:
         row = self._row(name)
         row["input_tokens"] += input_tokens

@@ -391,3 +391,32 @@ def test_each_call_reports_its_own_limiter_waiting(tmp_path):
     ask(spill_client)
     spilled = ask(spill_client)
     assert spilled.metrics.wait_ms == 0 and spilled.metrics.events[0]["avoided_wait_s"] >= 59
+
+
+def test_network_failures_fall_back_and_do_not_count_against_quota(tmp_path):
+    provider = FakeProvider({"a": [ProviderError("network", "connection failed: ConnectError")]})
+    client, _, ledger = make([entry("a"), entry("b")], provider, tmp_path)
+    result = ask(client)
+    assert result.metrics.model == "b"
+    assert ledger.requests("a") == 0 and ledger.requests("b") == 1
+    assert result.metrics.events[0]["detail"].startswith("network")
+
+
+def test_gemini_maps_connection_errors_to_network(monkeypatch):
+    from types import SimpleNamespace
+
+    import httpx
+
+    from web_qa_agent.llm.providers import GeminiProvider
+
+    async def broken(**kwargs):
+        raise httpx.ConnectError("offline")
+
+    provider = GeminiProvider(api_key="test")
+    provider._client = SimpleNamespace(
+        aio=SimpleNamespace(models=SimpleNamespace(generate_content=broken))
+    )
+    messages = [Message(role="user", content="hi")]
+    with pytest.raises(ProviderError) as error:
+        asyncio.run(provider.generate(load_config().chain[0], messages, Answer))
+    assert error.value.kind == "network"
