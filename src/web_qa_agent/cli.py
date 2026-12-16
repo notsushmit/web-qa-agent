@@ -60,6 +60,17 @@ def main(argv: list[str] | None = None) -> int:
         help="generate only; nothing is accepted into tests/compiled",
     )
 
+    suite = commands.add_parser("suite", help="plan, run and judge a whole suite as one graph")
+    suite.add_argument("--target", required=True)
+    suite.add_argument("--stories", required=True, help="e.g. stories/buggy_shop")
+    suite.add_argument("--mode", choices=["fast", "explore", "both"], default="fast")
+    suite.add_argument("--workers", type=int, default=3)
+    suite.add_argument("--bug-flags", default="none", help="flags the target was started with")
+    suite.add_argument("--only", default="", help="comma-separated story ids")
+    suite.add_argument("--seed", default="0")
+    suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
+    suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
+
     heals = commands.add_parser("apply-heals", help="update a compiled test from its heals.json")
     heals.add_argument("heals_file", type=Path)
     heals.add_argument("--dry-run", action="store_true", help="show the diff only")
@@ -103,6 +114,34 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "compile":
         return compile_command(args)
+
+    if args.command == "suite":
+        from web_qa_agent.graph.suite import run_suite
+        from web_qa_agent.worker.runner import reset_target
+
+        if args.reset and not reset_target(args.target):
+            print("reset failed: start the target with TEST_HOOKS=1", file=sys.stderr)
+            return 2
+        print(f"LLM mode: {os.environ.get('LLM_MODE', 'replay')}")
+        summary, run_dir = asyncio.run(
+            run_suite(
+                args.target,
+                args.stories,
+                args.mode,
+                args.workers,
+                args.bug_flags,
+                args.seed,
+                args.only,
+                args.resume,
+            )
+        )
+        print(f"run dir: {run_dir}")
+        print(f"mode {summary['mode']}, {summary['flows']} flows: {summary['verdicts']}")
+        print(
+            f"LLM calls: {summary['llm']['calls']} ({summary['llm']['models']}), "
+            f"{summary['seconds']} s"
+        )
+        return 0
 
     if args.command == "heal-eval":
         import json

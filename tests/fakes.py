@@ -53,3 +53,19 @@ class ScriptedProvider(FakeProvider):
         if isinstance(item, Exception):
             raise item
         return RawReply(item, 1000, 40)
+
+
+class FlowScriptedProvider(FakeProvider):
+    """Replies per flow (the graph's current flow), so parallel flows get their own script.
+    Calls outside a flow (the planner) use the None key."""
+
+    def __init__(self, scripts: dict):
+        super().__init__()
+        self.scripts = {key: list(replies) for key, replies in scripts.items()}
+
+    async def generate(self, entry, messages, schema):
+        from web_qa_agent.graph.events import current_flow
+
+        key = current_flow.get()
+        self.calls.append((key, messages))
+        return RawReply(self.scripts[key].pop(0), 500, 30)

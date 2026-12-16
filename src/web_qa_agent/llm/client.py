@@ -64,6 +64,7 @@ class LLMClient:
         self.clock = clock or limiter.clock
         self.rng = rng or random.Random()
         self.calls: list[CallMetrics] = []
+        self.listeners: list = []  # called with each call's metrics (event log)
 
     async def complete(self, messages: list[Message], schema: type[T]) -> Completion[T]:
         if os.environ.get("WEB_QA_FORBID_LLM") == "1":
@@ -72,8 +73,11 @@ class LLMClient:
             raise LLMCallForbidden("LLM call attempted while compiled tests forbid them")
         started = self.clock.monotonic()
         if self.mode == "replay":
-            return self._replay(messages, schema, started)
+            completion = self._replay(messages, schema, started)
+            self._notify(completion)
+            return completion
         completion = await self._call_chain(messages, schema, started)
+        self._notify(completion)
         if self.mode == "record":
             self.cassette.add(
                 messages,
@@ -90,6 +94,10 @@ class LLMClient:
             )
             self.cassette.save()
         return completion
+
+    def _notify(self, completion: Completion) -> None:
+        for listener in self.listeners:
+            listener(completion.metrics)
 
     def _replay(self, messages, schema, started) -> Completion:
         recorded = self.cassette.lookup(messages, schema.__name__)
@@ -258,14 +266,17 @@ def shared_limiter(headroom: float = 1.0) -> RateLimiter:
 
 
 def build_client(
-    mode: Mode | None = None, cassette_path: Path | None = None, config: LLMConfig | None = None
+    mode: Mode | None = None,
+    cassette_path: Path | None = None,
+    config: LLMConfig | None = None,
+    fresh: bool = True,
 ) -> LLMClient:
     mode = mode or os.environ.get("LLM_MODE", "replay")
     if mode not in ("live", "record", "replay"):
         raise ValueError(f"LLM_MODE must be live, record or replay, not {mode!r}")
     cassette = Cassette(cassette_path) if cassette_path and mode != "live" else None
-    if mode == "record" and cassette and cassette.interactions:
-        cassette.interactions = []  # a new recording replaces the old one
+    if mode == "record" and cassette and cassette.interactions and fresh:
+        cassette.interactions = []  # a new recording replaces the old one (not on resume)
     config = config or load_config()
     return LLMClient(
         config,

@@ -8,3 +8,7 @@ navigation_timeout_ms = 15000
 max_locator_errors = 4
 # Times the model may call `done` before every criterion is verified.
 max_early_done = 1
+
+[planner]
+# Most flows a story may be split into.
+max_flows_per_story = 4

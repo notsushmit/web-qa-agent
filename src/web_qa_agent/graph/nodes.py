@@ -1,0 +1,234 @@
+"""Graph nodes. Each one is safe to run twice: finished work is read back from the run folder
+instead of being redone, and per-flow state is merged by flow id."""
+
+import asyncio
+import json
+import time
+from pathlib import Path
+
+from langgraph.types import Send
+
+from web_qa_agent.graph.events import current_flow
+from web_qa_agent.graph.fast import compiled_test, run_compiled_test
+from web_qa_agent.graph.planner import plan_story
+from web_qa_agent.graph.runtime import Runtime
+from web_qa_agent.graph.state import FlowOutcome, StoryRef, SuiteState, WorkerInput
+from web_qa_agent.llm.config import ROOT
+from web_qa_agent.worker.runner import run_in_browser, write_verdict
+from web_qa_agent.worker.story import Flow, Story, load_story
+from web_qa_agent.worker.testdata import make_test_data
+
+PASSING = ("pass", "healed-pass")
+
+
+def timed(runtime: Runtime, name: str):
+    """Decorator: node.start / node.end events around a node."""
+
+    def wrap(function):
+        async def node(state, *args):
+            runtime.events.emit("node.start", node=name)
+            started = time.monotonic()
+            try:
+                return await function(state, *args)
+            finally:
+                runtime.events.emit(
+                    "node.end", node=name, seconds=round(time.monotonic() - started, 3)
+                )
+
+        return node
+
+    return wrap
+
+
+def story_of(ref: dict) -> Story:
+    return load_story(ROOT / ref["path"])
+
+
+def build_nodes(runtime: Runtime) -> dict:
+    events = runtime.events
+
+    @timed(runtime, "load_stories")
+    async def load_stories(state: SuiteState) -> dict:
+        folder = ROOT / state["stories_dir"]
+        only = set(filter(None, state.get("only", "").split(",")))
+        stories = {}
+        for path in sorted(folder.glob("*.yaml")):
+            story = load_story(path)
+            if only and story.id not in only:
+                continue
+            stories[story.id] = StoryRef(
+                id=story.id,
+                path=path.relative_to(ROOT).as_posix(),
+                title=story.title,
+                criteria=story.acceptance_criteria,
+                target=story.target,
+            ).model_dump()
+        return {"stories": stories}
+
+    @timed(runtime, "plan")
+    async def plan(state: SuiteState) -> dict:
+        plans = {}
+        for story_id, ref in state["stories"].items():
+            plans[story_id] = await plan_story(story_of(ref), runtime.planner_llm, events.emit)
+        return {"plans": plans}
+
+    @timed(runtime, "fast_path")
+    async def fast_path(state: SuiteState) -> dict:
+        if state["mode"] == "explore":
+            return {"compiled": {}}
+
+        async def one(story_id: str, ref: dict):
+            test = compiled_test(ref["target"], story_id)
+            if test is None:
+                return story_id, None
+            out = runtime.run_dir / "compiled" / story_id
+            if (out / "result.json").exists():  # already ran before a resume
+                return story_id, json.loads((out / "result.json").read_text())
+            async with runtime.workers:
+                result = await run_compiled_test(test, state["target_url"], out)
+            events.emit(
+                "compiled.result",
+                story=story_id,
+                status=result["status"],
+                seconds=result["seconds"],
+                heals=len(result["heals"]),
+            )
+            for heal in result["heals"]:
+                events.emit(
+                    "heal",
+                    story=story_id,
+                    step=heal["step"],
+                    outcome=heal["outcome"],
+                    tier=heal.get("tier"),
+                )
+            return story_id, result
+
+        done = await asyncio.gather(*(one(s, r) for s, r in state["stories"].items()))
+        compiled = {story_id: result for story_id, result in done if result is not None}
+        results = {}
+        for story_id, result in compiled.items():
+            if result["status"] not in PASSING:
+                continue
+            for flow in state["plans"][story_id]["flows"]:
+                results[flow["id"]] = FlowOutcome(
+                    flow_id=flow["id"],
+                    story_id=story_id,
+                    criteria=flow["criteria"],
+                    verdict="pass",
+                    source="compiled",
+                    reason=f"compiled test {result['status']}",
+                    seconds=result["seconds"],
+                    detail={
+                        "test": result["test"],
+                        "heals": len(result["heals"]),
+                        "asserted": result["asserted"],
+                    },
+                ).model_dump()
+        return {"compiled": compiled, "results": results}
+
+    def dispatch(state: SuiteState):
+        sends = []
+        for story_id, plan_file in state["plans"].items():
+            compiled = state.get("compiled", {}).get(story_id)
+            passed = compiled is not None and compiled["status"] in PASSING
+            asserted = set(compiled["asserted"]) if compiled else set()
+            for flow in plan_file["flows"]:
+                existing = state.get("results", {}).get(flow["id"])
+                if existing and existing["source"] == "agent":
+                    continue  # already ran (resume)
+                mode = state["mode"]
+                if mode == "fast" and passed:
+                    continue
+                if mode == "both" and passed and set(flow["criteria"]) <= asserted:
+                    continue
+                sends.append(
+                    Send(
+                        "worker",
+                        {
+                            "flow": flow,
+                            "story": state["stories"][story_id],
+                            "suite": {k: state[k] for k in ("target_url", "bug_flags", "seed")},
+                        },
+                    )
+                )
+                events.emit("flow.dispatch", flow=flow["id"], story=story_id)
+        return sends or "collect"
+
+    async def worker(payload: WorkerInput) -> dict:
+        flow, ref, suite = Flow(**payload["flow"]), payload["story"], payload["suite"]
+        token = current_flow.set(flow.id)
+        try:
+            out = runtime.run_dir / "flows" / flow.id
+            saved = out / "outcome.json"
+            if saved.exists():  # finished before a resume: do not run (or pay) again
+                return {"results": {flow.id: json.loads(saved.read_text())}}
+            async with runtime.workers:
+                events.emit("node.start", node="worker")
+                started = time.monotonic()
+                story = story_of(ref)
+                data = make_test_data(flow.id, suite["seed"])
+                result = await run_in_browser(
+                    runtime.browser, story, suite["target_url"], runtime.worker_llm, out, data, flow
+                )
+                write_verdict(
+                    out,
+                    story,
+                    result,
+                    suite["target_url"],
+                    suite["bug_flags"],
+                    suite["seed"],
+                    runtime.worker_llm.mode,
+                    data,
+                    flow,
+                )
+                seconds = round(time.monotonic() - started, 2)
+                events.emit("node.end", node="worker", seconds=seconds)
+            outcome = FlowOutcome(
+                flow_id=flow.id,
+                story_id=flow.story_id,
+                criteria=flow.criteria,
+                verdict=result.verdict,
+                source="agent",
+                reason=result.reason,
+                evidence=result.evidence,
+                criteria_checks={str(k): v for k, v in result.criteria.items()},
+                steps=len(result.steps),
+                claimed_bug=result.claimed_bug,
+                llm=result.llm,
+                run_dir=out.relative_to(runtime.run_dir).as_posix(),
+                cassette_miss=result.cassette_miss,
+                seconds=seconds,
+            ).model_dump()
+            saved.write_text(json.dumps(outcome, indent=1, ensure_ascii=False))
+            events.emit(
+                "flow.end", verdict=result.verdict, steps=len(result.steps), seconds=seconds
+            )
+            return {"results": {flow.id: outcome}}
+        finally:
+            current_flow.reset(token)
+
+    @timed(runtime, "collect")
+    async def collect(state: SuiteState) -> dict:
+        return {}
+
+    return {
+        "load_stories": load_stories,
+        "plan": plan,
+        "fast_path": fast_path,
+        "dispatch": dispatch,
+        "worker": worker,
+        "collect": collect,
+    }
+
+
+def flow_rows(state: SuiteState) -> list[dict]:
+    rows = []
+    for story_id, plan_file in state["plans"].items():
+        for flow in plan_file["flows"]:
+            outcome = state.get("results", {}).get(flow["id"])
+            rows.append({"flow": flow, "story": story_id, "outcome": outcome})
+    return rows
+
+
+def read_json(path: Path, default):
+    return json.loads(path.read_text()) if path.exists() else default

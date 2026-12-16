@@ -1,0 +1,138 @@
+"""Build and run the suite graph in one process, with a SQLite checkpoint per run."""
+
+import asyncio
+import json
+import secrets
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from langgraph.graph import END, START, StateGraph
+from playwright.async_api import async_playwright
+
+from web_qa_agent.graph.events import EventLog
+from web_qa_agent.graph.nodes import build_nodes
+from web_qa_agent.graph.report import write_reports
+from web_qa_agent.graph.runtime import Runtime
+from web_qa_agent.graph.state import SuiteState
+from web_qa_agent.llm import LLMClient, build_client
+from web_qa_agent.llm.config import ROOT
+
+RUNS = ROOT / "runs"
+CASSETTES = ROOT / "tests" / "cassettes" / "suite"
+
+
+def build_graph(runtime: Runtime) -> StateGraph:
+    nodes = build_nodes(runtime)
+    graph = StateGraph(SuiteState)
+    for name in ("load_stories", "plan", "fast_path", "worker", "collect"):
+        graph.add_node(name, nodes[name])
+
+    async def report(state: SuiteState) -> dict:
+        write_reports(state, runtime.run_dir)
+        return {"finished": True}
+
+    graph.add_node("report", report)
+    graph.add_edge(START, "load_stories")
+    graph.add_edge("load_stories", "plan")
+    graph.add_edge("plan", "fast_path")
+    graph.add_conditional_edges("fast_path", nodes["dispatch"], ["worker", "collect"])
+    graph.add_edge("worker", "collect")
+    graph.add_edge("collect", "report")
+    graph.add_edge("report", END)
+    return graph
+
+
+def suite_cassettes(target: str, bug_flags: str, mode: str) -> dict[str, Path]:
+    label = (bug_flags or "none").upper().replace(",", "+")
+    base = CASSETTES / target / f"{label}-{mode}"
+    return {"worker": Path(f"{base}.worker.json"), "planner": Path(f"{base}.planner.json")}
+
+
+async def run_suite(
+    target_url: str,
+    stories_dir: str,
+    mode: str = "explore",
+    workers: int = 3,
+    bug_flags: str = "none",
+    seed: str = "0",
+    only: str = "",
+    run_dir: Path | None = None,
+    llm_factory=None,
+    headed: bool = False,
+) -> tuple[dict, Path]:
+    """Run (or resume, if run_dir holds a checkpoint) a suite. Returns suite.json and the folder."""
+    resume = run_dir is not None and (run_dir / "checkpoints.sqlite").exists()
+    if run_dir is None:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        run_dir = RUNS / f"suite-{stamp}-{secrets.token_hex(2)}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    suite_id = run_dir.name
+    target = Path(stories_dir).name
+    events = EventLog(run_dir / "events.jsonl", suite_id)
+    cassettes = suite_cassettes(target, bug_flags, mode)
+
+    def make(role: str) -> LLMClient | None:
+        client = (llm_factory or default_llm)(role, cassettes.get(role), resume)
+        if client is not None:
+            client.listeners.append(events.llm_listener(role))
+        return client
+
+    started = time.monotonic()
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=not headed)
+        runtime = Runtime(
+            run_dir,
+            browser,
+            make("worker"),
+            make("planner"),
+            None,
+            asyncio.Semaphore(workers),
+            events,
+        )
+        try:
+            async with AsyncSqliteSaver.from_conn_string(
+                str(run_dir / "checkpoints.sqlite")
+            ) as saver:
+                graph = build_graph(runtime).compile(checkpointer=saver)
+                config = {"configurable": {"thread_id": suite_id}, "recursion_limit": 200}
+                initial = (
+                    None
+                    if resume
+                    else {
+                        "suite_id": suite_id,
+                        "run_dir": str(run_dir),
+                        "target_url": target_url,
+                        "target": target,
+                        "stories_dir": stories_dir,
+                        "mode": mode,
+                        "workers": workers,
+                        "bug_flags": bug_flags,
+                        "seed": seed,
+                        "only": only,
+                        "results": {},
+                        "reproductions": {},
+                        "judgements": {},
+                    }
+                )
+                events.emit(
+                    "suite.start", mode=mode, workers=workers, bug_flags=bug_flags, resume=resume
+                )
+                state = await graph.ainvoke(initial, config)
+        finally:
+            await browser.close()
+    seconds = round(time.monotonic() - started, 1)
+    summary = write_reports(state, run_dir, seconds)
+    events.emit("suite.end", seconds=seconds, flows=summary["flows"])
+    return summary, run_dir
+
+
+def default_llm(role: str, cassette: Path | None, resume: bool) -> LLMClient | None:
+    if cassette is None:
+        return None
+    return build_client(cassette_path=cassette, fresh=not resume)
+
+
+def load_summary(run_dir: Path) -> dict:
+    return json.loads((run_dir / "suite.json").read_text())
