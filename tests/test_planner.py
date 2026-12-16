@@ -176,3 +176,33 @@ def test_both_mode_explores_only_flows_the_compiled_test_does_not_assert():
     }
     assert len(dispatch(failed)) == 2
     assert len(dispatch({**state, "mode": "explore", "compiled": {}})) == 2
+
+
+def test_fast_mode_credits_a_compiled_pass_only_to_flows_it_asserts():
+    from web_qa_agent.graph.nodes import fast_outcomes
+
+    flows = [
+        {"id": "S07-F1", "criteria": [1, 4]},
+        {"id": "S07-F2", "criteria": [2]},
+        {"id": "S07-F3", "criteria": [3]},
+    ]
+    result = {
+        "status": "healed-pass",
+        "asserted": [1, 2, 3],
+        "seconds": 2.0,
+        "test": "tests/compiled/buggy_shop/test_S07.py",
+        "heals": [{}],
+    }
+    outcomes = fast_outcomes("S07", flows, result)
+    assert {k: (v["verdict"], v["source"]) for k, v in outcomes.items()} == {
+        "S07-F1": ("not_checked", "fast"),
+        "S07-F2": ("pass", "compiled"),
+        "S07-F3": ("pass", "compiled"),
+    }
+    assert "does not assert criteria [4]" in outcomes["S07-F1"]["reason"]
+    assert fast_outcomes("S07", flows, {**result, "status": "healed-then-failed"}) == {}
+
+    from web_qa_agent.graph.report import label
+
+    assert label(outcomes["S07-F1"]) == "not checked (fast mode)"
+    assert label(outcomes["S07-F2"]) == "pass (compiled)"

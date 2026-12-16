@@ -12,6 +12,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
+from web_qa_agent.files import read_finished, write_json
 from web_qa_agent.llm import LLMAgentError, LLMClient, Message
 from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.settings import target_settings
@@ -131,12 +132,11 @@ async def plan_story(story: Story, llm: LLMClient | None, log=None) -> dict:
     """Return the plan file content, from the cache if the story is unchanged."""
     description = target_settings(story.target).get("description", story.target)
     key, path = plan_key(story, description), plan_path(story)
-    if path.exists():
-        cached = json.loads(path.read_text())
-        if cached.get("key") == key:
-            if log:
-                log("plan.cached", story=story.id, flows=len(cached["flows"]))
-            return cached
+    cached = read_finished(path, ("key", "flows"))
+    if cached is not None and cached.get("key") == key:
+        if log:
+            log("plan.cached", story=story.id, flows=len(cached["flows"]))
+        return cached
     source, notes, flows = "planner", [], None
     if llm is None:
         source, notes, flows = "fallback", ["no planner available"], whole_story(story)
@@ -174,8 +174,7 @@ async def plan_story(story: Story, llm: LLMClient | None, log=None) -> dict:
         "notes": notes,
         "flows": [flow.model_dump() for flow in flows],
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(content, indent=1, ensure_ascii=False) + "\n")
+    write_json(path, content)
     if log:
         log("plan.made", story=story.id, flows=len(flows), source=source)
     return content

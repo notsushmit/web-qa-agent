@@ -132,6 +132,7 @@ def test_url_patterns_stay_readable():
     assert url_regex("/products/speckled-mug", True) == 're.compile(r"/products/speckled-mug$")'
     assert url_regex("/search?q=baker%27s", True) == 're.compile(r"/search\\?q=baker%27s$")'
     assert url_regex("/orders/12/edit", False) == 're.compile(r"/orders/\\d+/edit")'
+    assert url_regex("/orders/WF-482913", True) == 're.compile(r"/orders/WF-\\d+$")'
 
 
 def test_only_passing_runs_compile_and_all_picks_one_clean_source_per_story(tmp_path):

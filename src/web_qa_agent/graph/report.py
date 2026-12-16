@@ -17,6 +17,14 @@ MODES = {
 }
 
 
+def label(outcome: dict | None) -> str:
+    if outcome is None:
+        return "not run"
+    if outcome["verdict"] == "not_checked":
+        return "not checked (fast mode)"
+    return f"{outcome['verdict']} ({outcome['source']})"
+
+
 def cell(text) -> str:
     return " ".join(str(text or "").split()).replace("|", "\\|")[:140]
 
@@ -30,10 +38,8 @@ def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None
     (run_dir / "judgements.json").write_text(
         json.dumps(state.get("judgements", {}), indent=1, ensure_ascii=False)
     )
-    verdicts = Counter(
-        f"{r['outcome']['verdict']} ({r['outcome']['source']})" if r["outcome"] else "not run"
-        for r in rows
-    )
+    verdicts = Counter(label(r["outcome"]) for r in rows)
+
     summary = {
         "suite": state["suite_id"],
         "mode": state["mode"],
@@ -71,7 +77,9 @@ def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None
         "",
         "A pass marked **compiled** means the story's compiled Playwright test passed; no agent "
         "explored that flow in this run. A pass marked **agent** means an agent worker checked "
-        "every criterion of the flow.",
+        "every criterion of the flow. **Not checked (fast mode)** means the story's compiled "
+        "test passed but does not assert that flow's criteria, and fast mode runs no agent: "
+        "nothing in this run checked them.",
         "",
         "| Flow | Criteria | Verdict | Source | Judge | Reason | Steps | LLM calls |",
         "|---|---|---|---|---|---|---|---|",

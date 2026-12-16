@@ -54,9 +54,10 @@ class Cassette:
         )
 
     def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        from web_qa_agent.files import write_atomic
+
         body = {"version": 1, "interactions": self.interactions}
-        self.path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
+        write_atomic(self.path, json.dumps(body, indent=1, ensure_ascii=False) + "\n")
 
     def explain_miss(self, messages: list[Message], schema_name: str) -> str:
         wanted = normalise(messages)

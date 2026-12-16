@@ -41,9 +41,9 @@ def escape(text: str) -> str:
 
 
 def url_regex(path: str, anchor: bool) -> str:
-    """A raw-string regex for a recorded path. Whole-number path segments (order ids) may
-    differ between runs, so they match any number."""
-    escaped = re.sub(r"(?<=/)\d+(?=/|$|\\\?|#)", r"\\d+", escape(path))
+    """A raw-string regex for a recorded path. Numeric path segments, and order numbers such as
+    WF-123456, differ between runs, so they match any number."""
+    escaped = re.sub(r"(?<=/)(WF-)?\d+(?=/|$|\\\?|#)", r"\1\\d+", escape(path))
     pattern = escaped + ("$" if anchor else "")
     if '"' in pattern:
         return f"re.compile({py_str(pattern)})"
@@ -57,10 +57,11 @@ def overrides(story_id: str) -> dict:
 
 
 class Renderer:
-    def __init__(self, source: RunSource):
+    def __init__(self, source: RunSource, repro: bool = False):
         self.source = source
-        self.notes = overrides(source.story.id)
-        self.data = make_test_data(source.story.id, source.seed)
+        self.repro = repro  # throwaway reproduction script: marks each step it reaches
+        self.notes = {} if repro else overrides(source.story.id)
+        self.data = make_test_data(source.data_key or source.story.id, source.seed)
         self.criteria = source.story.acceptance_criteria
         self.sidecar: dict[str, dict] = {}
 
@@ -97,7 +98,11 @@ class Renderer:
         if kept_duplicate:
             lines.append(f"# {kept_duplicate}")
         negate = action.get("negate", False)
-        if kind == "goto":
+        if self.repro:
+            lines.append(f"reached({step.index})")
+        if kind == "goto" and self.repro:
+            lines.append(f"go({py_str(action['url'])})")  # typed by the agent: its 404 is not
+        elif kind == "goto":
             lines.append(f"page.goto(target_url + {py_str(action['url'])})")
         elif kind == "press" and not step.locator:
             lines.append(f"page.keyboard.press({py_str(action['key'])})")
@@ -186,6 +191,8 @@ class Renderer:
         params = ["page: Page", "target_url: str", "h: Healer"] + (
             ["data: TestData"] if uses_data else []
         )
+        if self.repro:
+            params += ["reached", "go"]
         imports = (["import re", ""] if uses_re else []) + [
             "import pytest",
             "from playwright.sync_api import Page, expect",
@@ -195,7 +202,7 @@ class Renderer:
         if uses_data:
             imports.append("from web_qa_agent.worker.testdata import TestData")
         lines = [*header, "", *imports, "", "pytestmark = pytest.mark.compiled", "", ""]
-        test_name = self.notes.get("test_name") or f"test_{name}"
+        test_name = "test_repro" if self.repro else self.notes.get("test_name") or f"test_{name}"
         lines.append(f"def {test_name}({', '.join(params)}) -> None:")
         lines += [f"    {line}" if line else "" for line in body]
         return "\n".join(lines) + "\n"

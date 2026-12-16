@@ -8,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+from web_qa_agent.files import write_json
 from web_qa_agent.llm.config import ROOT
 
 COMPILED = ROOT / "tests" / "compiled"
@@ -73,5 +74,5 @@ async def run_compiled_test(test_file: Path, target_url: str, out_dir: Path) -> 
         "asserted": sorted(asserted_criteria(test_file)),
         "output_tail": tail,
     }
-    (out_dir / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    write_json(out_dir / "result.json", result)
     return result

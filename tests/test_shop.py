@@ -114,13 +114,14 @@ def test_checkout_rejects_bad_input(client, field, value):
 def test_sign_in_keeps_basket_and_orders_are_private(client):
     client.post("/register", data=ACCOUNT)
     add(client, "Speckled Mug")
-    client.post("/checkout", data=ADDRESS)
+    order = client.post("/checkout", data=ADDRESS, follow_redirects=False).headers["location"]
+    assert re.fullmatch(r"/orders/WF-\d{6}", order)
     client.post("/logout")
-    assert client.get("/orders/1", follow_redirects=False).status_code == 303
+    assert client.get(order, follow_redirects=False).status_code == 303
     add(client, "Wool Throw")
     client.post("/register", data=ACCOUNT | {"email": "other@example.com"})
     assert "Basket (1)" in client.get("/").text
-    assert client.get("/orders/1").status_code == 404
+    assert client.get(order).status_code == 404
 
 
 def test_login_errors_and_safe_redirect(client):
@@ -147,7 +148,8 @@ def test_odd_input_is_handled(client):
     assert client.get("/nope").status_code == 404
     assert client.post("/basket/add", data={"product_id": "x"}).status_code == 400
     assert client.post("/basket/add", data={"product_id": 10**20}).status_code == 404
-    assert client.get(f"/orders/{10**20}").status_code == 200  # sign-in page
+    assert client.get(f"/orders/{10**20}").status_code == 404
+    assert client.get("/orders/WF-123456").status_code == 200  # sign-in page
 
 
 def test_parallel_requests_do_not_trip_over_sqlite_threads(client):
@@ -158,3 +160,29 @@ def test_parallel_requests_do_not_trip_over_sqlite_threads(client):
 
     with ThreadPoolExecutor(8) as pool:
         assert set(pool.map(visit, range(64))) == {200}
+
+
+def test_order_numbers_depend_on_the_shopper_not_on_interleaving(tmp_path):
+    """Parallel flows: each shopper's numbers are the same whatever order shoppers check out."""
+
+    def place(app_client, email):
+        page = app_client.post("/checkout", data=ADDRESS)
+        return re.search(r"<h1>Order (WF-\d{6})</h1>", page.text).group(1)
+
+    def run(order, folder):
+        app = create_app(tmp_path / folder / "shop.db")
+        clients = {}
+        numbers = {"a@example.com": [], "b@example.com": []}
+        with TestClient(app) as first, TestClient(app) as second:
+            for email, shopper in (("a@example.com", first), ("b@example.com", second)):
+                shopper.post("/register", data=ACCOUNT | {"email": email})
+                clients[email] = shopper
+            for email in order:
+                add(clients[email], "Speckled Mug")
+                numbers[email].append(place(clients[email], email))
+        return numbers
+
+    one = run(["a@example.com", "b@example.com", "a@example.com"], "one")
+    two = run(["b@example.com", "a@example.com", "a@example.com"], "two")
+    assert one == two
+    assert len({*one["a@example.com"], *one["b@example.com"]}) == 3

@@ -154,6 +154,16 @@ def test_explore_runs_flows_in_parallel_and_writes_the_run_folder(isolated):
     assert again["verdicts"] == summary["verdicts"]
     assert {role: len(p.calls) for role, p in providers.items()} == calls
 
+    # A flow whose outcome file was cut short (a crash mid-write) is not finished: it runs again.
+    outcome = run_dir / "flows" / "S02-F2" / "outcome.json"
+    outcome.write_text(outcome.read_text()[:40])
+    (run_dir / "checkpoints.sqlite").unlink()
+    providers["worker"].scripts["S02-F2"] = [json.dumps(a) for a in F2]
+    third, _ = suite(isolated, make, "explore", run_dir)
+    assert third["verdicts"] == summary["verdicts"]
+    reran = [flow for flow, _ in providers["worker"].calls[calls["worker"] :]]
+    assert set(reran) == {"S02-F2"} and len(reran) == len(F2)
+
 
 def test_fast_mode_uses_the_compiled_test_and_no_model(isolated):
     make, providers = factory(isolated, {"planner": {None: [json.dumps(PLAN)]}})

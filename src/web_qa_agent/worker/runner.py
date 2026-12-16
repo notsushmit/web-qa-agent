@@ -120,7 +120,6 @@ async def run_in_browser(
         page,
         config.limits.snapshot_token_budget,
         observe.get("ignore_snapshot_lines", ()),
-        observe.get("mask_snapshot", ()),
     )
     worker = Worker(
         story,

@@ -69,11 +69,9 @@ class Observer:
         page: Page,
         budget: int,
         ignore_lines: list[str] | tuple = (),
-        mask: list[list[str]] | tuple = (),
     ):
         self.page, self.budget = page, budget
         self.ignore = [re.compile(pattern) for pattern in ignore_lines]
-        self.mask = [(re.compile(pattern), replacement) for pattern, replacement in mask]
         self._console: list[str] = []
         self._page_errors: list[str] = []
         self._http: list[dict] = []
@@ -137,8 +135,6 @@ class Observer:
                 for line in raw.splitlines()
                 if not any(pattern.search(line.lstrip()) for pattern in self.ignore)
             )
-        for pattern, replacement in self.mask:  # values that differ between runs, e.g. order ids
-            raw = pattern.sub(replacement, raw)
         trimmed = trim_snapshot(raw, self.budget)
         observation = Observation(
             url=self.page.url,

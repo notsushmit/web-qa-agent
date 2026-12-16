@@ -8,6 +8,7 @@ from pathlib import Path
 
 from langgraph.types import Send
 
+from web_qa_agent.files import read_finished, write_json
 from web_qa_agent.graph.events import current_flow
 from web_qa_agent.graph.fast import compiled_test, run_compiled_test
 from web_qa_agent.graph.planner import plan_story
@@ -42,6 +43,36 @@ def timed(runtime: Runtime, name: str):
 
 def story_of(ref: dict) -> Story:
     return load_story(ROOT / ref["path"])
+
+
+def fast_outcomes(story_id: str, flows: list[dict], result: dict) -> dict[str, dict]:
+    """What a passing compiled test proves, flow by flow. A flow counts as `pass (compiled)` only
+    if the test asserts every one of its criteria; any other flow of the story is
+    `not checked (fast mode)`. A failing test proves nothing here: its flows go to agents."""
+    if result["status"] not in PASSING:
+        return {}
+    asserted = set(result["asserted"])
+    outcomes = {}
+    for flow in flows:
+        covered = set(flow["criteria"]) <= asserted
+        missing = sorted(set(flow["criteria"]) - asserted)
+        outcomes[flow["id"]] = FlowOutcome(
+            flow_id=flow["id"],
+            story_id=story_id,
+            criteria=flow["criteria"],
+            verdict="pass" if covered else "not_checked",
+            source="compiled" if covered else "fast",
+            reason=f"compiled test {result['status']}"
+            if covered
+            else f"compiled test passed but does not assert criteria {missing}",
+            seconds=result["seconds"],
+            detail={
+                "test": result["test"],
+                "heals": len(result["heals"]),
+                "asserted": result["asserted"],
+            },
+        ).model_dump()
+    return outcomes
 
 
 def build_nodes(runtime: Runtime) -> dict:
@@ -82,8 +113,9 @@ def build_nodes(runtime: Runtime) -> dict:
             if test is None:
                 return story_id, None
             out = runtime.run_dir / "compiled" / story_id
-            if (out / "result.json").exists():  # already ran before a resume
-                return story_id, json.loads((out / "result.json").read_text())
+            previous = read_finished(out / "result.json", ("status", "asserted"))
+            if previous is not None:  # already ran before a resume
+                return story_id, previous
             async with runtime.workers:
                 result = await run_compiled_test(test, state["target_url"], out)
             events.emit(
@@ -107,23 +139,7 @@ def build_nodes(runtime: Runtime) -> dict:
         compiled = {story_id: result for story_id, result in done if result is not None}
         results = {}
         for story_id, result in compiled.items():
-            if result["status"] not in PASSING:
-                continue
-            for flow in state["plans"][story_id]["flows"]:
-                results[flow["id"]] = FlowOutcome(
-                    flow_id=flow["id"],
-                    story_id=story_id,
-                    criteria=flow["criteria"],
-                    verdict="pass",
-                    source="compiled",
-                    reason=f"compiled test {result['status']}",
-                    seconds=result["seconds"],
-                    detail={
-                        "test": result["test"],
-                        "heals": len(result["heals"]),
-                        "asserted": result["asserted"],
-                    },
-                ).model_dump()
+            results |= fast_outcomes(story_id, state["plans"][story_id]["flows"], result)
         return {"compiled": compiled, "results": results}
 
     def dispatch(state: SuiteState):
@@ -160,8 +176,9 @@ def build_nodes(runtime: Runtime) -> dict:
         try:
             out = runtime.run_dir / "flows" / flow.id
             saved = out / "outcome.json"
-            if saved.exists():  # finished before a resume: do not run (or pay) again
-                return {"results": {flow.id: json.loads(saved.read_text())}}
+            previous = read_finished(saved, ("flow_id", "verdict", "source"))
+            if previous is not None:  # finished before a resume: do not run (or pay) again
+                return {"results": {flow.id: previous}}
             async with runtime.workers:
                 events.emit("node.start", node="worker")
                 started = time.monotonic()
@@ -199,7 +216,7 @@ def build_nodes(runtime: Runtime) -> dict:
                 cassette_miss=result.cassette_miss,
                 seconds=seconds,
             ).model_dump()
-            saved.write_text(json.dumps(outcome, indent=1, ensure_ascii=False))
+            write_json(saved, outcome)
             events.emit(
                 "flow.end", verdict=result.verdict, steps=len(result.steps), seconds=seconds
             )

@@ -21,7 +21,7 @@ CREATE TABLE cart_items (
 CREATE TABLE orders (
     id INTEGER PRIMARY KEY, user_id INTEGER, placed_on TEXT, coupon TEXT, items INTEGER,
     discount INTEGER, delivery INTEGER, total INTEGER, name TEXT, email TEXT, address TEXT,
-    city TEXT, postcode TEXT, method TEXT);
+    city TEXT, postcode TEXT, method TEXT, number TEXT UNIQUE);
 CREATE TABLE order_items (order_id INTEGER, name TEXT, price INTEGER, qty INTEGER);
 """
 

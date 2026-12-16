@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import re
 import secrets
 import sqlite3
 
@@ -21,9 +22,7 @@ def hash_password(password: str, salt: bytes) -> bytes:
 
 def safe_next(target: str) -> str:
     """Only ever send people to our own pages."""
-    allowed = target in NEXT_PAGES or (
-        target.startswith("/orders/") and target.removeprefix("/orders/").isdecimal()
-    )
+    allowed = target in NEXT_PAGES or (re.fullmatch(r"/orders/WF-\d{6}", target) is not None)
     return target if allowed else "/"
 
 

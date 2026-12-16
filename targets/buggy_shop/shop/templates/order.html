@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Order WF-{{ 1000 + order.id }}{% endblock %}
+{% block title %}Order {{ order.number }}{% endblock %}
 {% block content %}
-<h1>Order WF-{{ 1000 + order.id }}</h1>
+<h1>Order {{ order.number }}</h1>
 <p class="muted">Placed on {{ order.placed_on }}</p>
 <table>
   <caption>Items in this order</caption>
