@@ -88,5 +88,16 @@
    ],
    "fingerprint": null
   }
+ },
+ "audit": {
+  "label": "supported_pass",
+  "judge_label": "supported_pass",
+  "unsupported_criteria": [],
+  "quote": "expect_text text='The all-time classic.' [criterion 2]",
+  "reason": "All criteria were correctly tested and passed with matching checks.",
+  "model": "gemini-3.5-flash-lite",
+  "overrides": [],
+  "source_run": "20261215T123032Z-J01-none",
+  "date": "2026-12-16"
  }
 }

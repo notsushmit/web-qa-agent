@@ -168,15 +168,25 @@ def test_explore_runs_flows_in_parallel_and_writes_the_run_folder(isolated):
 
 
 def test_fast_mode_uses_the_compiled_test_and_no_model(isolated):
-    make, providers = factory(isolated, {"planner": {None: [json.dumps(PLAN)]}})
+    # S02's compiled test passes, but its audit says criterion 2 is not really supported by the
+    # run it came from, so the flow holding criterion 2 is not credited.
+    scripts = {
+        "planner": {None: [json.dumps(PLAN)]},
+        "worker": {"S02-F1": [json.dumps(a) for a in F1]},
+    }
+    make, providers = factory(isolated, scripts)
     summary, run_dir = suite(isolated, make, "fast")
     assert summary["compiled"] == {"S02": "pass"}
-    assert summary["verdicts"] == {"pass (compiled)": 2}
+    assert summary["verdicts"] == {"pass (compiled)": 1, "not checked (fast mode)": 1}
+    assert summary["results"]["S02-F2"]["source"] == "compiled"  # criteria 4 and 5
+    assert "criteria [2]" in summary["results"]["S02-F1"]["reason"]
     assert summary["llm"]["by_role"] == {"planner": 1}  # the plan; no worker calls
-    assert "no agent explored that flow" in (run_dir / "report.md").read_text()
+    report = (run_dir / "report.md").read_text()
+    assert "no agent explored that flow" in report and "Not checked (fast mode)" in report
 
     both, _ = suite(isolated, make, "both", isolated / "suite-both")
-    assert both["verdicts"] == {"pass (compiled)": 2}  # S02's test asserts criteria 1 to 5
+    assert both["verdicts"] == {"pass (compiled)": 1, "pass (agent)": 1}
+    assert both["results"]["S02-F1"]["source"] == "agent"
     assert len(providers["planner"].calls) == 1  # plan came from the cache
 
 

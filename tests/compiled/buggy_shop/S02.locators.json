@@ -366,5 +366,18 @@
     "has_text_container": true
    }
   }
+ },
+ "audit": {
+  "label": "unsupported_pass",
+  "judge_label": "unsupported_pass",
+  "unsupported_criteria": [
+   2
+  ],
+  "quote": "6. expect_text text=\"Baker's Linen Apron\" [criterion 2]",
+  "reason": "Criterion 2 requires checking that searching for 'LINEN' or 'linen' gives the same results. Step 6 only checks the result of searching for 'linen', and never performs or checks a search for 'LINEN' in uppercase to compare the results.",
+  "model": "gemini-3.5-flash-lite",
+  "overrides": [],
+  "source_run": "20261215T120915Z-S02-none",
+  "date": "2026-12-16"
  }
 }
