@@ -30,3 +30,4 @@ class CallMetrics:
     attempts: int
     repaired: bool = False
     events: list[dict] = field(default_factory=list)
+    wait_ms: int = 0  # time spent waiting on the rate limiter and backing off

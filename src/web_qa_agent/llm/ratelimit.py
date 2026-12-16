@@ -25,6 +25,7 @@ class _Window:
 class Reservation:
     entry: str
     token_slot: list
+    waited: float = 0.0  # seconds spent waiting for this slot
 
 
 class RateLimiter:
@@ -71,6 +72,7 @@ class RateLimiter:
     async def acquire(self, entry: ChainEntry, tokens: int, max_wait: float) -> Reservation | None:
         """Reserve a slot, waiting up to max_wait. None means try another entry."""
         window = self._window(entry.name)
+        waited = 0.0
         async with window.lock:
             while True:
                 wait = self.wait_time(entry, tokens)
@@ -79,10 +81,11 @@ class RateLimiter:
                     window.requests.append(now)
                     slot = [now, tokens]
                     window.tokens.append(slot)
-                    return Reservation(entry.name, slot)
+                    return Reservation(entry.name, slot, waited)
                 if wait > max_wait:
                     return None
                 await self.clock.sleep(wait)
+                waited += wait
 
     def reconcile(self, reservation: Reservation, actual_tokens: int) -> None:
         """Replace the estimate with what the provider reported."""

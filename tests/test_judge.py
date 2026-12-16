@@ -12,8 +12,8 @@ APP_ERROR = {"verdict": "fail", "evidence": {"message": "HTTP 500 from GET /sear
 PASS = {"verdict": "pass", "evidence": {}}
 
 
-def judged(label, quote="expect_text text='Nothing found'"):
-    return Judgement(label=label, quote=quote)
+def judged(label, quote="expect_text text='Nothing found'", unsupported=()):
+    return Judgement(label=label, quote=quote, unsupported_criteria=list(unsupported))
 
 
 def test_real_bug_needs_a_reproducible_failure_or_an_app_error():
@@ -41,7 +41,13 @@ def test_labels_must_fit_the_outcome_and_quotes_must_be_real():
     ] == ("story_ambiguous")
     assert apply_rules(judged("supported_pass"), FAIL, None, EVIDENCE)[0] == "unconfirmed"
     assert apply_rules(judged("real_bug"), PASS, None, EVIDENCE)[0] == "unconfirmed"
-    assert apply_rules(judged("unsupported_pass"), PASS, None, EVIDENCE)[0] == "unsupported_pass"
+    assert apply_rules(judged("unsupported_pass", unsupported=[2]), PASS, None, EVIDENCE)[0] == (
+        "unsupported_pass"
+    )
+    assert apply_rules(judged("unsupported_pass"), PASS, None, EVIDENCE)[0] == "unconfirmed"
+    assert apply_rules(judged("supported_pass", unsupported=[2]), PASS, None, EVIDENCE)[0] == (
+        "unconfirmed"
+    )
     label, problems = apply_rules(
         judged("agent_error", "the tester clicked Buy"), FAIL, None, EVIDENCE
     )
@@ -95,7 +101,16 @@ def test_judge_eval_scores_a_scripted_judge(tmp_path):
     for case in cases():
         expected = json.loads((case / "label.json").read_text())["expected"]
         quote = json.loads((case / "verdict.json").read_text())["verdict"]
-        replies.append(json.dumps({"label": expected, "quote": f"Result: {quote}"}))
+        unsupported = [1] if expected == "unsupported_pass" else []
+        replies.append(
+            json.dumps(
+                {
+                    "label": expected,
+                    "quote": f"Result: {quote}",
+                    "unsupported_criteria": unsupported,
+                }
+            )
+        )
     clock = FakeClock()
     llm = LLMClient(
         load_config().for_role("judge"),
@@ -109,3 +124,24 @@ def test_judge_eval_scores_a_scripted_judge(tmp_path):
     )
     report = asyncio.run(evaluate(llm=llm))
     assert report["correct"] == report["cases"], [r for r in report["rows"] if not r["correct"]]
+
+
+def test_fast_mode_credits_only_criteria_the_audit_supports(tmp_path):
+    import shutil
+
+    from web_qa_agent.graph.fast import asserted_criteria
+
+    test = tmp_path / "test_S02.py"
+    shutil.copy(ROOT / "tests/compiled/buggy_shop/test_S02.py", test)
+    sidecar = json.loads((ROOT / "tests/compiled/buggy_shop/S02.locators.json").read_text())
+    sidecar.pop("audit", None)
+    (tmp_path / "S02.locators.json").write_text(json.dumps(sidecar))
+    assert asserted_criteria(test) == set()  # no audit, no credit
+
+    sidecar["audit"] = {"label": "unsupported_pass", "unsupported_criteria": [2]}
+    (tmp_path / "S02.locators.json").write_text(json.dumps(sidecar))
+    assert asserted_criteria(test) == {1, 3, 4, 5}  # criterion 2 is not credited
+
+    sidecar["audit"] = {"label": "unconfirmed", "unsupported_criteria": []}
+    (tmp_path / "S02.locators.json").write_text(json.dumps(sidecar))
+    assert asserted_criteria(test) == set()

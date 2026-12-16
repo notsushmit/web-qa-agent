@@ -119,13 +119,18 @@ class LLMClient:
         delay = min(retry.backoff_cap_seconds, retry.backoff_base_seconds * 2**attempt)
         return delay * (1 + retry.jitter * self.rng.random())
 
-    async def _attempt(self, entry: ChainEntry, messages, schema, estimate) -> RawReply | None:
-        """One call on one entry. None means the entry was too busy to wait for."""
+    async def _attempt(
+        self, entry: ChainEntry, messages, schema, estimate, waited: list | None = None
+    ) -> RawReply | None:
+        """One call on one entry. None means the entry was too busy to wait for.
+        Time spent waiting for the limiter is added to waited[0]."""
         reservation = await self.limiter.acquire(
             entry, estimate, self.config.retry.max_wait_seconds
         )
         if reservation is None:
             return None
+        if waited is not None:
+            waited[0] += reservation.waited
         self.ledger.record_request(entry.name)
         try:
             reply = await self.providers[entry.provider].generate(entry, messages, schema)
@@ -143,6 +148,7 @@ class LLMClient:
         estimate = sum(estimate_tokens(m.content) for m in messages)
         events: list[dict] = []
         attempts = failures = 0
+        waited = [0.0]  # this call's own limiter and backoff waiting (the client is shared)
         totals = Counter()
 
         def note(kind: str, entry: ChainEntry, detail: str) -> None:
@@ -182,11 +188,12 @@ class LLMClient:
                     ready[0],
                     f"{first.name} busy for ~{waits[first.name]:.0f}s; {ready[0].name} free now",
                 )
+                events[-1]["avoided_wait_s"] = round(min(waits[first.name], 60.0), 1)
             for entry in order:
                 needed = needed_for(entry)
                 try:
                     attempts += 1
-                    reply = await self._attempt(entry, messages, schema, needed)
+                    reply = await self._attempt(entry, messages, schema, needed, waited)
                     if reply is None:
                         attempts -= 1
                         note("skip", entry, "rate limit wait too long")
@@ -208,7 +215,7 @@ class LLMClient:
                             ),
                         ]
                         attempts += 1
-                        second = await self._attempt(entry, repair, schema, needed + 800)
+                        second = await self._attempt(entry, repair, schema, needed + 800, waited)
                         if second is None:
                             # This entry is rate-limited right now; ask the next one afresh.
                             attempts -= 1
@@ -229,7 +236,9 @@ class LLMClient:
                     failures += 1
                     note("fallback", entry, f"{error.kind}: {error}")
                     if error.kind not in NO_RETRY:
-                        await self.clock.sleep(self._backoff(failures - 1))
+                        backoff = self._backoff(failures - 1)
+                        waited[0] += backoff
+                        await self.clock.sleep(backoff)
                     continue
                 metrics = CallMetrics(
                     entry=entry.name,
@@ -241,6 +250,7 @@ class LLMClient:
                     fallback_used=failures > 0,
                     attempts=attempts,
                     repaired=repaired,
+                    wait_ms=int(waited[0] * 1000),
                     events=events,
                 )
                 self.calls.append(metrics)
@@ -270,6 +280,7 @@ def summarize(calls: list[CallMetrics]) -> dict:
         "repairs": sum(c.repaired for c in calls),
         "models": dict(by_model),
         "latency_ms_total": sum(c.latency_ms for c in calls),
+        "wait_ms_total": sum(c.wait_ms for c in calls),
     }
 
 

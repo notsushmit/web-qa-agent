@@ -71,7 +71,13 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
     suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
 
-    commands.add_parser("judge-eval", help="judge accuracy on tests/fixtures/judge")
+    judge_eval = commands.add_parser("judge-eval", help="judge accuracy on tests/fixtures/judge")
+    judge_eval.add_argument("--entry", help="only this judge chain entry, e.g. flash-3.8")
+
+    audit = commands.add_parser(
+        "audit-compiled", help="judge each compiled test's source run; store it in sidecars"
+    )
+    audit.add_argument("--entry", help="only this judge chain entry, e.g. flash-3.8")
 
     heals = commands.add_parser("apply-heals", help="update a compiled test from its heals.json")
     heals.add_argument("heals_file", type=Path)
@@ -148,7 +154,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "judge-eval":
         from web_qa_agent.graph.judge_eval import main as judge_eval
 
-        return judge_eval()
+        return judge_eval(args.entry)
+
+    if args.command == "audit-compiled":
+        from web_qa_agent.graph.audit import main as audit_compiled
+
+        return audit_compiled(args.entry)
 
     if args.command == "heal-eval":
         import json

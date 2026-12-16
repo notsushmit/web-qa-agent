@@ -21,12 +21,14 @@ def compiled_test(target: str, story_id: str) -> Path | None:
 
 
 def asserted_criteria(test_file: Path) -> set[int]:
-    """Criteria the compiled test checks: its criterion comments. A test marked weak in its
-    sidecar asserts nothing reliable, so it counts as asserting none."""
-    sidecar = test_file.with_name(f"{test_file.stem.removeprefix('test_')}.locators.json")
-    if sidecar.exists() and json.loads(sidecar.read_text()).get("weak_test"):
-        return set()
-    return {int(n) for n in CRITERION_COMMENT.findall(test_file.read_text())}
+    """Criteria a pass of this compiled test may be credited with: those its criterion comments
+    name AND its source run supports according to the judge's audit (sidecar). Weak tests and
+    tests without an audit are credited with none."""
+    from web_qa_agent.graph.audit import credited
+
+    path = test_file.with_name(f"{test_file.stem.removeprefix('test_')}.locators.json")
+    sidecar = json.loads(path.read_text()) if path.exists() else {}
+    return credited(sidecar, {int(n) for n in CRITERION_COMMENT.findall(test_file.read_text())})
 
 
 async def run_compiled_test(test_file: Path, target_url: str, out_dir: Path) -> dict:

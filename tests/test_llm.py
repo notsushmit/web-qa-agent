@@ -380,3 +380,14 @@ def test_spill_uses_a_free_entry_instead_of_waiting_and_is_not_a_fallback(tmp_pa
     third = ask(client)  # both busy now: wait for the one that frees first, in chain order
     assert third.metrics.model == "a" and 59 <= clock.t <= 61
     assert client.summary()["spills"] == 1 and client.summary()["fallbacks"] == 0
+
+
+def test_each_call_reports_its_own_limiter_waiting(tmp_path):
+    client, clock, _ = make([entry("a", rpm=1)], None, tmp_path)
+    first, second = ask(client), ask(client)
+    assert first.metrics.wait_ms == 0 and 59_000 <= second.metrics.wait_ms <= 61_000
+    assert client.summary()["wait_ms_total"] == second.metrics.wait_ms
+    spill_client, _, _ = make([entry("a", rpm=1), entry("b")], None, tmp_path / "s")
+    ask(spill_client)
+    spilled = ask(spill_client)
+    assert spilled.metrics.wait_ms == 0 and spilled.metrics.events[0]["avoided_wait_s"] >= 59

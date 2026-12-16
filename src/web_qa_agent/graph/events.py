@@ -45,6 +45,7 @@ class EventLog:
                 input_tokens=metrics.input_tokens,
                 output_tokens=metrics.output_tokens,
                 cache_hit=metrics.cache_hit,
+                wait_ms=metrics.wait_ms,
             )
             for item in metrics.events:
                 name = "llm.spill" if item["event"] == "spill" else "llm.fallback"

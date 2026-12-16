@@ -11,7 +11,18 @@ from web_qa_agent.llm.config import ROOT, load_config
 from web_qa_agent.worker.story import Flow, load_story
 
 FIXTURES = ROOT / "tests" / "fixtures" / "judge"
-CASSETTE = ROOT / "tests" / "cassettes" / "judge" / "fixtures.json"
+CASSETTES = ROOT / "tests" / "cassettes" / "judge"
+
+
+def judge_config(entry: str | None):
+    """The judge chain, or exactly one of its entries (no spill, for per-model accuracy)."""
+    config = load_config().for_role("judge")
+    if entry is None:
+        return config
+    chosen = [e for e in config.chain if e.name == entry]
+    if not chosen:
+        raise SystemExit(f"no judge chain entry named {entry}")
+    return config.model_copy(update={"chain": chosen})
 
 
 def cases(root: Path = FIXTURES) -> list[Path]:
@@ -23,8 +34,9 @@ def story_for(verdict: dict):
     return load_story(matches[0])
 
 
-async def evaluate(root: Path = FIXTURES, llm=None) -> dict:
-    llm = llm or build_client(cassette_path=CASSETTE, config=load_config().for_role("judge"))
+async def evaluate(root: Path = FIXTURES, llm=None, entry: str | None = None) -> dict:
+    name = f"fixtures-{entry}.json" if entry else "fixtures.json"
+    llm = llm or build_client(cassette_path=CASSETTES / name, config=judge_config(entry))
     rows = []
     for case in cases(root):
         label = json.loads((case / "label.json").read_text())
@@ -50,8 +62,33 @@ async def evaluate(root: Path = FIXTURES, llm=None) -> dict:
     }
 
 
-def main() -> int:
-    report = asyncio.run(evaluate())
+def confusion(rows: list[dict]) -> str:
+    labels = [
+        "real_bug",
+        "flaky",
+        "agent_error",
+        "story_ambiguous",
+        "supported_pass",
+        "unsupported_pass",
+        "unconfirmed",
+    ]
+    used = [x for x in labels if any(r["expected"] == x or r["label"] == x for r in rows)]
+    lines = ["| expected \\ got | " + " | ".join(used) + " |", "|---" * (len(used) + 1) + "|"]
+    for expected in used:
+        if not any(r["expected"] == expected for r in rows):
+            continue
+        counts = [
+            sum(r["expected"] == expected and r["label"] == got for r in rows) for got in used
+        ]
+        lines.append(f"| {expected} | " + " | ".join(str(c) if c else "." for c in counts) + " |")
+    return "\n".join(lines)
+
+
+def main(entry: str | None = None) -> int:
+    report = asyncio.run(evaluate(entry=entry))
+    out = ROOT / "runs" / "judge-eval"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{entry or 'chain'}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     for row in report["rows"]:
         mark = "ok " if row["correct"] else "NO "
         print(
@@ -59,4 +96,5 @@ def main() -> int:
             f"(judge said {row['judge_label']}; {row.get('model')})"
         )
     print(f"judge accuracy: {report['correct']}/{report['cases']}; calls {report['llm']['calls']}")
+    print(confusion(report["rows"]))
     return 0

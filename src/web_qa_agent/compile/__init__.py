@@ -160,6 +160,14 @@ def compile_source(
         or (out_root / "conftest.py").read_text() != CONFTEST
     ):
         (out_root / "conftest.py").write_text(CONFTEST)
+    previous = destination / sidecar.name
+    if previous.exists():  # keep the judge's audit while the source run is the same
+        import json
+
+        old, new = json.loads(previous.read_text()), json.loads(sidecar.read_text())
+        if old.get("audit") and old.get("source") == new.get("source"):
+            new["audit"] = old["audit"]
+            sidecar.write_text(json_dump(new))
     shutil.copy(test_file, destination / test_file.name)
     shutil.copy(sidecar, destination / sidecar.name)
     result.accepted, result.test_path = True, destination / test_file.name
