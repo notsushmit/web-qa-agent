@@ -1,0 +1,56 @@
+{
+ "key": "798b3301001cb5b6",
+ "planner_version": "1",
+ "story": "S04",
+ "target": "buggy_shop",
+ "source": "planner",
+ "notes": [],
+ "flows": [
+  {
+   "id": "S04-F1",
+   "story_id": "S04",
+   "criteria": [
+    1
+   ],
+   "preconditions": [
+    "Brand-new user session",
+    "Speckled Mug costs £12.00 and Cast Iron Skillet costs £38.00"
+   ],
+   "instruction": "Browse to the Speckled Mug product page and add one to the basket. Then browse to the Cast Iron Skillet product page and add one to the basket. Open the basket view and check that both the mug and the skillet appear in the basket, and verify that the subtotal is exactly £50.00."
+  },
+  {
+   "id": "S04-F2",
+   "story_id": "S04",
+   "criteria": [
+    2,
+    3
+   ],
+   "preconditions": [
+    "Signed-in shopper with one Speckled Mug (£12.00 each) and one Cast Iron Skillet in the basket"
+   ],
+   "instruction": "Go to the basket and change the quantity of the Speckled Mug to 3. Verify that its line total updates to £36.00 and the subtotal updates to £74.00. Then, browse away to a different category page in the catalogue and return back to the basket. Verify that the mug quantity remains at 3."
+  },
+  {
+   "id": "S04-F3",
+   "story_id": "S04",
+   "criteria": [
+    4
+   ],
+   "preconditions": [
+    "Signed-in shopper with 3 Speckled Mugs and one Cast Iron Skillet in the basket"
+   ],
+   "instruction": "Open the basket page, find the Cast Iron Skillet, and remove it from the basket. Verify that only the Speckled Mugs remain in the basket and that the subtotal is now £36.00."
+  },
+  {
+   "id": "S04-F4",
+   "story_id": "S04",
+   "criteria": [
+    5
+   ],
+   "preconditions": [
+    "Brand-new user session"
+   ],
+   "instruction": "Open a product page for any item and press the add to basket button multiple times. Check that the basket count increases accordingly and that each press successfully adds the item to the basket."
+  }
+ ]
+}

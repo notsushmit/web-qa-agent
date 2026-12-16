@@ -1,0 +1,76 @@
+{
+ "mode": "explore",
+ "bug_flags": "B01,B02,B05,B07,B08",
+ "flows": {
+  "S02-F1": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 6,
+   "reproduction": null,
+   "judge": "supported_pass"
+  },
+  "S02-F2": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 6,
+   "reproduction": null,
+   "judge": "unsupported_pass"
+  },
+  "S02-F3": {
+   "verdict": "fail",
+   "source": "agent",
+   "steps": 2,
+   "reproduction": "reproducible",
+   "judge": "real_bug"
+  },
+  "S02-F4": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 4,
+   "reproduction": null,
+   "judge": "supported_pass"
+  },
+  "S05-F1": {
+   "verdict": "fail",
+   "source": "agent",
+   "steps": 14,
+   "reproduction": "reproducible",
+   "judge": "real_bug"
+  },
+  "S05-F2": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 19,
+   "reproduction": null,
+   "judge": "supported_pass"
+  },
+  "S05-F3": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 7,
+   "reproduction": null,
+   "judge": "supported_pass"
+  },
+  "S07-F1": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 29,
+   "reproduction": null,
+   "judge": "unsupported_pass"
+  },
+  "S07-F2": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 25,
+   "reproduction": null,
+   "judge": "supported_pass"
+  },
+  "S07-F3": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 27,
+   "reproduction": null,
+   "judge": "supported_pass"
+  }
+ }
+}

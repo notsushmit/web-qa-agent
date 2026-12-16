@@ -1,0 +1,104 @@
+{
+ "mode": "fast",
+ "bug_flags": "none",
+ "flows": {
+  "S02-F1": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S02-F2": {
+   "verdict": "not_checked",
+   "source": "fast",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S02-F3": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S02-F4": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S04-F1": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S04-F2": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S04-F3": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S04-F4": {
+   "verdict": "not_checked",
+   "source": "fast",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S05-F1": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S05-F2": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S05-F3": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S07-F1": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S07-F2": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  },
+  "S07-F3": {
+   "verdict": "pass",
+   "source": "compiled",
+   "steps": 0,
+   "reproduction": null,
+   "judge": null
+  }
+ }
+}
