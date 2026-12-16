@@ -224,22 +224,27 @@ class LLMClient:
         raise ChainExhausted(f"no model in the chain could answer ({reasons})")
 
     def summary(self) -> dict:
-        by_model = Counter(c.model for c in self.calls if c.model)
-        return {
-            "calls": len(self.calls),
-            "provider_requests": sum(c.attempts for c in self.calls),
-            "cache_hits": sum(c.cache_hit for c in self.calls),
-            "input_tokens": sum(c.input_tokens for c in self.calls),
-            "output_tokens": sum(c.output_tokens for c in self.calls),
-            "fallbacks": sum(c.fallback_used for c in self.calls),
-            "repairs": sum(c.repaired for c in self.calls),
-            "models": dict(by_model),
-            "latency_ms_total": sum(c.latency_ms for c in self.calls),
-        }
+        return summarize(self.calls)
 
     @staticmethod
     def metrics_dict(metrics: CallMetrics) -> dict:
         return asdict(metrics)
+
+
+def summarize(calls: list[CallMetrics]) -> dict:
+    """Totals for a list of calls; workers sharing one client summarise their own calls."""
+    by_model = Counter(c.model for c in calls if c.model)
+    return {
+        "calls": len(calls),
+        "provider_requests": sum(c.attempts for c in calls),
+        "cache_hits": sum(c.cache_hit for c in calls),
+        "input_tokens": sum(c.input_tokens for c in calls),
+        "output_tokens": sum(c.output_tokens for c in calls),
+        "fallbacks": sum(c.fallback_used for c in calls),
+        "repairs": sum(c.repaired for c in calls),
+        "models": dict(by_model),
+        "latency_ms_total": sum(c.latency_ms for c in calls),
+    }
 
 
 _SHARED: dict[str, object] = {}

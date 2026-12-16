@@ -117,7 +117,8 @@ def test_assertion_target_may_move_with_the_same_name(page, tmp_path, monkeypatc
         .replace("<h2>Your basket</h2>", "")
         .replace("</main>", "</main><aside><h2>Your basket</h2></aside>")
     )
-    healed = healer.locator("step-09", original)
+    with pytest.warns(HealWarning):
+        healed = healer.locator("step-09", original)
     assert healed.inner_text() == "Your basket" and healer.heals[0]["outcome"] == "healed"
 
 

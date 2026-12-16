@@ -8,7 +8,7 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
-from playwright.async_api import async_playwright
+from playwright.async_api import Browser, async_playwright
 
 from web_qa_agent.browser import Executor, Observer
 from web_qa_agent.llm import LLMClient, build_client, load_config
@@ -16,8 +16,8 @@ from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.loop import RunResult, Worker
 from web_qa_agent.worker.report import write_report
 from web_qa_agent.worker.settings import load_settings, target_settings
-from web_qa_agent.worker.story import Story, load_story
-from web_qa_agent.worker.testdata import make_test_data
+from web_qa_agent.worker.story import Flow, Story, load_story
+from web_qa_agent.worker.testdata import TestData, make_test_data
 
 RUNS = ROOT / "runs"
 CASSETTES = ROOT / "tests" / "cassettes"
@@ -78,6 +78,105 @@ def new_run_dir(story: Story, bug_flags: str | None, root: Path = RUNS) -> Path:
     return path
 
 
+VIEWPORT = {"width": 1280, "height": 900}
+
+
+async def run_in_browser(
+    browser: Browser,
+    story: Story,
+    target_url: str,
+    llm: LLMClient,
+    run_dir: Path,
+    data: TestData,
+    flow: Flow | None = None,
+) -> RunResult:
+    """Run one story, or one flow of it, in a fresh context of a shared browser.
+
+    Writes steps.jsonl, trace.zip, video.webm and any failure screenshot into run_dir.
+    """
+    settings, config = load_settings(), load_config()
+    observe = target_settings(story.target)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    steps_file = (run_dir / "steps.jsonl").open("w")
+
+    def write_step(step: dict) -> None:
+        steps_file.write(json.dumps(step, ensure_ascii=False) + "\n")
+        steps_file.flush()
+
+    context = await browser.new_context(
+        viewport=VIEWPORT,
+        locale="en-GB",
+        record_video_dir=run_dir / "video",
+        record_video_size=VIEWPORT,
+    )
+    title = f"{flow.id if flow else story.id} {story.title}"
+    await context.tracing.start(screenshots=True, snapshots=True, sources=True, title=title)
+    page = await context.new_page()
+    executor = Executor(
+        page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
+    )
+    await executor.install_guard(context)
+    observer = Observer(
+        page,
+        config.limits.snapshot_token_budget,
+        observe.get("ignore_snapshot_lines", ()),
+        observe.get("mask_snapshot", ()),
+    )
+    worker = Worker(
+        story,
+        target_url,
+        page,
+        executor,
+        observer,
+        llm,
+        settings,
+        data,
+        config.limits.max_prompt_tokens,
+        run_dir,
+        write_step,
+        context.tracing,
+        flow,
+    )
+    try:
+        return await worker.run()
+    finally:
+        steps_file.close()
+        await context.tracing.stop(path=run_dir / "trace.zip")
+        video = page.video
+        await context.close()
+        if video:
+            await video.save_as(run_dir / "video.webm")
+            await video.delete()
+        with contextlib.suppress(OSError):
+            (run_dir / "video").rmdir()
+
+
+def write_verdict(
+    run_dir: Path,
+    story: Story,
+    result: RunResult,
+    target_url: str,
+    bug_flags: str | None,
+    seed: str,
+    llm_mode: str,
+    data: TestData,
+    flow: Flow | None = None,
+) -> dict:
+    verdict = result.to_dict()
+    verdict.pop("steps")
+    verdict.update(
+        target=re.sub(r"//[^/]+", "//<target>", target_url, count=1),
+        bug_flags=flags_label(bug_flags),
+        seed=seed,
+        llm_mode=llm_mode,
+        test_data=data.as_dict(),
+        flow=flow.model_dump() if flow else None,
+    )
+    (run_dir / "verdict.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False))
+    write_report(run_dir, story, result, verdict)
+    return verdict
+
+
 async def run_story(
     story_path: Path,
     target_url: str,
@@ -88,79 +187,19 @@ async def run_story(
     run_root: Path = RUNS,
     headed: bool = False,
 ) -> tuple[RunResult, Path]:
+    """One story in its own browser (the `run` command)."""
     story = load_story(story_path)
-    settings, config = load_settings(), load_config()
     cassette = cassette or default_cassette(story, bug_flags, seed)
     llm = llm or build_client(cassette_path=cassette)
     run_dir = new_run_dir(story, bug_flags, run_root)
     data = make_test_data(story.id, seed)
-    steps_file = (run_dir / "steps.jsonl").open("w")
-
-    def write_step(step: dict) -> None:
-        steps_file.write(json.dumps(step, ensure_ascii=False) + "\n")
-        steps_file.flush()
-
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=not headed)
-        viewport = {"width": 1280, "height": 900}
-        context = await browser.new_context(
-            viewport=viewport,
-            locale="en-GB",
-            record_video_dir=run_dir / "video",
-            record_video_size=viewport,
-        )
-        await context.tracing.start(
-            screenshots=True, snapshots=True, sources=True, title=f"{story.id} {story.title}"
-        )
-        page = await context.new_page()
-        executor = Executor(
-            page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
-        )
-        await executor.install_guard(context)
-        observer = Observer(
-            page,
-            config.limits.snapshot_token_budget,
-            target_settings(story.target).get("ignore_snapshot_lines", ()),
-        )
-        worker = Worker(
-            story,
-            target_url,
-            page,
-            executor,
-            observer,
-            llm,
-            settings,
-            data,
-            config.limits.max_prompt_tokens,
-            run_dir,
-            write_step,
-            context.tracing,
-        )
         try:
-            result = await worker.run()
+            result = await run_in_browser(browser, story, target_url, llm, run_dir, data)
         finally:
-            steps_file.close()
-            await context.tracing.stop(path=run_dir / "trace.zip")
-            video = page.video
-            await context.close()
-            if video:
-                await video.save_as(run_dir / "video.webm")
-                await video.delete()
-            with contextlib.suppress(OSError):
-                (run_dir / "video").rmdir()
             await browser.close()
-
-    verdict = result.to_dict()
-    verdict.pop("steps")
-    verdict.update(
-        target=re.sub(r"//[^/]+", "//<target>", target_url, count=1),
-        bug_flags=flags_label(bug_flags),
-        seed=seed,
-        llm_mode=llm.mode,
-        test_data=data.as_dict(),
-    )
-    (run_dir / "verdict.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False))
-    write_report(run_dir, story, result, verdict)
+    write_verdict(run_dir, story, result, target_url, bug_flags, seed, llm.mode, data)
     if llm.mode == "record":
         recorded = {
             "story": story_path.as_posix(),

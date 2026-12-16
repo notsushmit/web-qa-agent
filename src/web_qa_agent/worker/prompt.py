@@ -5,7 +5,7 @@ import json
 from web_qa_agent.browser.observe import Observation
 from web_qa_agent.llm.tokens import estimate_tokens
 from web_qa_agent.llm.types import Message
-from web_qa_agent.worker.story import Story
+from web_qa_agent.worker.story import Flow, Story
 from web_qa_agent.worker.testdata import TestData
 
 SYSTEM = """You are a careful QA tester checking one user story on a web app in a real browser.
@@ -85,17 +85,27 @@ def build_messages(
     notices: list[str],
     full_steps: int,
     page_errors: list[str],
+    flow: Flow | None = None,
 ) -> list[Message]:
-    criteria = "\n".join(f"{i}. {c}" for i, c in enumerate(story.acceptance_criteria, 1))
-    pending = [i for i in range(1, len(story.acceptance_criteria) + 1) if i not in verified]
+    numbers = flow.criteria if flow else range(1, len(story.acceptance_criteria) + 1)
+    criteria = "\n".join(f"{i}. {story.acceptance_criteria[i - 1]}" for i in numbers)
+    pending = [i for i in numbers if i not in verified]
     test_data = "\n".join(f"- {key}: {value}" for key, value in data.as_dict().items())
     older, recent = (
         steps[:-full_steps] if full_steps else steps,
         steps[-full_steps:] if full_steps else [],
     )
+    heading = f"STORY {story.id}: {story.title}\n{story.story.strip()}"
+    if flow:
+        heading += (
+            f"\n\nFLOW {flow.id}: this run checks only part of the story.\n"
+            f"{flow.instruction.strip()}"
+        )
+        if flow.preconditions:
+            heading += "\nSet up first, using the test data: " + "; ".join(flow.preconditions)
     parts = [
-        f"STORY {story.id}: {story.title}\n{story.story.strip()}",
-        f"Acceptance criteria:\n{criteria}",
+        heading,
+        f"Acceptance criteria{' for this flow' if flow else ''}:\n{criteria}",
         f"Test data:\n{test_data}",
         "Criteria with a passing check: "
         + (", ".join(map(str, sorted(verified))) or "none")

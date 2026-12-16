@@ -19,6 +19,7 @@ from web_qa_agent.browser.executor import Executor, origin
 from web_qa_agent.browser.observe import Observation, Observer, error_signature, page_key
 from web_qa_agent.browser.snapshot import trim_snapshot
 from web_qa_agent.llm import CassetteMiss, LLMAgentError, LLMClient
+from web_qa_agent.llm.client import summarize
 from web_qa_agent.llm.tokens import estimate_tokens
 from web_qa_agent.worker.prompt import build_messages, prompt_tokens
 from web_qa_agent.worker.settings import WorkerSettings
@@ -58,10 +59,17 @@ class Worker:
         evidence_dir: Path | None = None,
         on_step=None,
         tracing=None,
+        flow=None,
     ):
         self.story, self.page, self.executor, self.observer = story, page, executor, observer
         self.target_url, self.origin = target_url, origin(target_url)
         self.llm, self.settings, self.data = llm, settings, data
+        self.flow = flow
+        # The criteria this run must check: a flow's subset, or the whole story.
+        self.wanted = (
+            list(flow.criteria) if flow else list(range(1, len(story.acceptance_criteria) + 1))
+        )
+        self.calls = []  # this worker's own LLM calls; the client may be shared
         self.max_prompt_tokens = max_prompt_tokens
         self.evidence_dir, self.on_step, self.tracing = evidence_dir, on_step, tracing
         self.steps: list[dict] = []
@@ -95,6 +103,7 @@ class Worker:
                 self.notices,
                 full,
                 [],
+                self.flow,
             )
             tokens = prompt_tokens(messages)
             if tokens <= self.max_prompt_tokens:
@@ -116,7 +125,7 @@ class Worker:
             start_path="/",
             steps=self.steps,
             criteria=self.criteria,
-            llm=self.llm.summary(),
+            llm=summarize(self.calls),
             **extra,
         )
 
@@ -168,7 +177,6 @@ class Worker:
     async def run(self) -> RunResult:
         await self.page.goto(self.target_url)
         problems = early_done = 0
-        total = len(self.story.acceptance_criteria)
         for number in range(1, self.settings.max_steps + 1):
             observation = await self.observer.observe()
             counted, ignored = await self._page_errors(observation)
@@ -193,6 +201,7 @@ class Worker:
             except LLMAgentError as error:
                 return self._result("agent_error", f"LLM unavailable or invalid: {error}")
             action = completion.value
+            self.calls.append(completion.metrics)
             if action.kind == "goto":
                 full = self.executor._allowed(action.url)
                 if full:
@@ -236,7 +245,7 @@ class Worker:
                 self.on_step(step)
 
             if action.kind == "done":
-                missing = [i for i in range(1, total + 1) if i not in self.criteria]
+                missing = [i for i in self.wanted if i not in self.criteria]
                 if not missing:
                     return self._result(
                         "pass",
@@ -264,8 +273,12 @@ class Worker:
             if record.status == "ok":
                 problems = 0
                 if action.kind in EXPECTATIONS and action.criterion:
-                    if action.criterion <= total:
+                    if action.criterion in self.wanted:
                         self.criteria.setdefault(action.criterion, []).append(number)
+                    elif self.flow and action.criterion <= len(self.story.acceptance_criteria):
+                        self.notices.append(
+                            f"criterion {action.criterion} is not part of this flow"
+                        )
                     else:
                         self.notices.append(f"there is no criterion {action.criterion}")
                 continue

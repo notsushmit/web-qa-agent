@@ -1,6 +1,20 @@
 # Per-target observation settings. Keys are the story folder names under stories/.
 
+[buggy_shop]
+description = """
+Wrenfield, a small online homeware shop. Customers browse a catalogue with categories and
+pages, search, open product pages, add items to a basket, change quantities, apply discount
+codes, register, sign in, check out with a delivery address and delivery method, and look at
+their past orders. Checkout needs a signed-in customer and a non-empty basket."""
+# Order numbers depend on how many orders other flows placed first; mask them so recordings
+# replay whatever the order of parallel flows.
+mask_snapshot = [["WF-\\d+", "WF-####"]]
+
 [juice_shop]
+description = """
+OWASP Juice Shop, an online juice shop. Customers search products, open product details,
+register and sign in, add products to a basket and view or change the basket. A welcome
+dialog and a cookie banner appear on first load."""
 # A notification shown on first load that disappears on its own after a few seconds. Whether it
 # is still on screen at a given step depends on timing, which would make recordings flaky, and
 # no story needs it. Lines matching these patterns are dropped from the snapshot.

@@ -22,6 +22,12 @@ def no_llm_calls():
         yield
 
 
+@pytest.fixture(scope="session")
+def base_url():
+    """Replaces pytest-base-url's fixture, which pytest 9 deprecates; tests use target_url."""
+    return None
+
+
 @pytest.fixture
 def target_url(request) -> str:
     folder = Path(request.node.path).parent.name
