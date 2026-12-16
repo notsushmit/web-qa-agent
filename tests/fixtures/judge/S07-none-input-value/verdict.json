@@ -1,0 +1,51 @@
+{
+  "verdict": "fail",
+  "reason": "check failed: expect_text text='Jordan Lindqvist' [criterion 4]",
+  "story": "S07",
+  "start_path": "/",
+  "criteria": {
+    "1": [
+      15
+    ],
+    "2": [
+      21
+    ],
+    "3": [
+      24
+    ]
+  },
+  "evidence": {
+    "message": "Locator expected to contain text 'Jordan Lindqvist'\nActual value: \n  Skip to content\n    Wrenfield\n        Home\n        Shop all",
+    "url": "/checkout",
+    "step": 25,
+    "screenshot": "failure-step-25.png"
+  },
+  "claimed_bug": null,
+  "llm": {
+    "calls": 25,
+    "provider_requests": 26,
+    "cache_hits": 0,
+    "input_tokens": 45476,
+    "output_tokens": 1164,
+    "fallbacks": 1,
+    "repairs": 0,
+    "models": {
+      "gemini-3.5-flash-lite": 24,
+      "gemini-3.1-flash-lite": 1
+    },
+    "latency_ms_total": 82654
+  },
+  "cassette_miss": false,
+  "target": "http://<target>",
+  "bug_flags": "none",
+  "seed": "0",
+  "llm_mode": "record",
+  "test_data": {
+    "name": "Jordan Lindqvist",
+    "email": "jordan.lindqvist.607aa5@example.com",
+    "password": "Qa-7a8b5185-7x",
+    "address": "12 Harbour Road",
+    "city": "Bristol",
+    "postcode": "BS1 4DJ"
+  }
+}

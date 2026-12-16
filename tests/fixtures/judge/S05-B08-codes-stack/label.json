@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121742Z-S05-B08",
+  "bug_flags": "B08",
+  "expected": "real_bug",
+  "why": "B08: a second code stacks with the first instead of replacing it."
+}

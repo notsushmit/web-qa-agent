@@ -1,0 +1,33 @@
+{
+ "result": "reproducible",
+ "point": {
+  "kind": "check",
+  "step": 8
+ },
+ "matches": [
+  "same",
+  "same",
+  "same"
+ ],
+ "runs": [
+  {
+   "passed": false,
+   "reached": 8,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text '£50.00'"
+  },
+  {
+   "passed": false,
+   "reached": 8,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text '£50.00'"
+  },
+  {
+   "passed": false,
+   "reached": 8,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text '£50.00'"
+  }
+ ],
+ "script": "repro/test_repro.py"
+}

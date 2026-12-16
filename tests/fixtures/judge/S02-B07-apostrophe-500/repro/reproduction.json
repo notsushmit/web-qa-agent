@@ -1,0 +1,40 @@
+{
+ "result": "reproducible",
+ "point": {
+  "kind": "app_error",
+  "step": 10,
+  "message": "HTTP 500 from GET /search?q=baker%27s"
+ },
+ "matches": [
+  "same",
+  "same",
+  "same"
+ ],
+ "runs": [
+  {
+   "passed": false,
+   "reached": 10,
+   "app_errors": [
+    "HTTP 500 from GET /search?q=baker%27s"
+   ],
+   "message": "failed on teardown with \"Failed: app error: HTTP 500 from GET /search?q=baker%27s\""
+  },
+  {
+   "passed": false,
+   "reached": 10,
+   "app_errors": [
+    "HTTP 500 from GET /search?q=baker%27s"
+   ],
+   "message": "failed on teardown with \"Failed: app error: HTTP 500 from GET /search?q=baker%27s\""
+  },
+  {
+   "passed": false,
+   "reached": 10,
+   "app_errors": [
+    "HTTP 500 from GET /search?q=baker%27s"
+   ],
+   "message": "failed on teardown with \"Failed: app error: HTTP 500 from GET /search?q=baker%27s\""
+  }
+ ],
+ "script": "repro/test_repro.py"
+}

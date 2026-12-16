@@ -74,6 +74,8 @@ def factory(tmp_path, scripts):
     providers = {}
 
     def make(role, cassette, resume):
+        if role not in scripts and role == "judge":
+            return None  # no judge in this test
         clock = FakeClock()
         provider = providers.setdefault(role, FlowScriptedProvider(scripts.get(role, {})))
         return LLMClient(
@@ -196,3 +198,34 @@ def test_failed_flows_are_reproduced_before_judging(isolated):
     events = [e for e in read_events(run_dir / "events.jsonl") if e["event"] == "reproduce.result"]
     assert [(e["flow"], e["result"]) for e in events] == [("S02-F1", "reproducible")]
     assert "reproducible (3/3)" in (run_dir / "report.md").read_text()
+
+
+def test_judge_labels_are_held_to_the_reproduction(isolated):
+    failing = [*search("LINEN"), {"kind": "expect_text", "text": "Nothing found", "criterion": 2}]
+
+    def verdict(label, quote):
+        return json.dumps({"label": label, "quote": quote, "criterion": 2, "reason": "r"})
+
+    scripts = {
+        "planner": {None: [json.dumps(PLAN)]},
+        "worker": {
+            "S02-F1": [json.dumps(a) for a in failing],
+            "S02-F2": [json.dumps(a) for a in F2],
+        },
+        "judge": {
+            "S02-F1": [verdict("flaky", "Nothing found")],
+            "S02-F2": [verdict("supported_pass", "Nothing found")],
+        },
+    }
+    make, providers = factory(isolated, scripts)
+    summary, run_dir = suite(isolated, make, "explore")
+    judged = summary["judgements"]
+    assert judged["S02-F1"]["judge_label"] == "flaky"
+    assert judged["S02-F1"]["label"] == "unconfirmed"  # reproduced 3/3, so it cannot be flaky
+    assert "intermittent" in judged["S02-F1"]["overrides"][0]
+    assert judged["S02-F2"]["label"] == "supported_pass"
+    events = read_events(run_dir / "events.jsonl")
+    assert [e["flow"] for e in events if e["event"] == "judge.override"] == ["S02-F1"]
+    assert {e["flow"] for e in events if e["event"] == "judge.decision"} == {"S02-F1", "S02-F2"}
+    assert (run_dir / "flows/S02-F1/judgement.json").exists()
+    assert "| unconfirmed |" in (run_dir / "report.md").read_text()

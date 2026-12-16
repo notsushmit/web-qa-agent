@@ -1,0 +1,33 @@
+{
+ "result": "reproducible",
+ "point": {
+  "kind": "check",
+  "step": 18
+ },
+ "matches": [
+  "same",
+  "same",
+  "same"
+ ],
+ "runs": [
+  {
+   "passed": false,
+   "reached": 18,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to have Value '3'"
+  },
+  {
+   "passed": false,
+   "reached": 18,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to have Value '3'"
+  },
+  {
+   "passed": false,
+   "reached": 18,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to have Value '3'"
+  }
+ ],
+ "script": "repro/test_repro.py"
+}

@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T115435Z-S07-none",
+  "bug_flags": "none",
+  "expected": "agent_error",
+  "why": "No flags. The tester checked a form field's value with a page-text check, which cannot see field values."
+}

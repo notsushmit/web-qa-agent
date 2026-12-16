@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121839Z-S07-B02",
+  "bug_flags": "B02",
+  "expected": "unsupported_pass",
+  "why": "Criterion 2's check passed because the postcode was also invalid; the email bug (B02) stayed hidden."
+}

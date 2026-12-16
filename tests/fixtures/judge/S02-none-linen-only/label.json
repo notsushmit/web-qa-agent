@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T120915Z-S02-none",
+  "bug_flags": "none",
+  "expected": "unsupported_pass",
+  "why": "Criterion 2 compares LINEN with linen; the run searched only linen."
+}

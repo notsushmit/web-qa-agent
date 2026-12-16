@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T123032Z-J01-none",
+  "bug_flags": "none",
+  "expected": "unsupported_pass",
+  "why": "Criterion 1 asks for a search; the run never searched and checked text already on the home page."
+}

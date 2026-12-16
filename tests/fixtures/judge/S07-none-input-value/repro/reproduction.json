@@ -1,0 +1,33 @@
+{
+ "result": "reproducible",
+ "point": {
+  "kind": "check",
+  "step": 25
+ },
+ "matches": [
+  "same",
+  "same",
+  "same"
+ ],
+ "runs": [
+  {
+   "passed": false,
+   "reached": 25,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text 'Morgan Brennan'"
+  },
+  {
+   "passed": false,
+   "reached": 25,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text 'Morgan Okafor'"
+  },
+  {
+   "passed": false,
+   "reached": 25,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text 'Sam Lindqvist'"
+  }
+ ],
+ "script": "repro/test_repro.py"
+}

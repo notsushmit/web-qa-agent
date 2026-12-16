@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121505Z-S02-B05",
+  "bug_flags": "B05",
+  "expected": "real_bug",
+  "why": "B05: search is case-sensitive, so baker's does not find the Baker's Linen Apron."
+}

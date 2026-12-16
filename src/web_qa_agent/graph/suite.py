@@ -34,6 +34,7 @@ def build_graph(runtime: Runtime) -> StateGraph:
         "collect",
         "reproduce",
         "judge_gate",
+        "judge",
     ):
         graph.add_node(name, nodes[name])
 
@@ -49,7 +50,8 @@ def build_graph(runtime: Runtime) -> StateGraph:
     graph.add_edge("worker", "collect")
     graph.add_conditional_edges("collect", nodes["dispatch_repro"], ["reproduce", "judge_gate"])
     graph.add_edge("reproduce", "judge_gate")
-    graph.add_edge("judge_gate", "report")
+    graph.add_conditional_edges("judge_gate", nodes["dispatch_judge"], ["judge", "report"])
+    graph.add_edge("judge", "report")
     graph.add_edge("report", END)
     return graph
 
@@ -57,7 +59,7 @@ def build_graph(runtime: Runtime) -> StateGraph:
 def suite_cassettes(target: str, bug_flags: str, mode: str) -> dict[str, Path]:
     label = (bug_flags or "none").upper().replace(",", "+")
     base = CASSETTES / target / f"{label}-{mode}"
-    return {"worker": Path(f"{base}.worker.json"), "planner": Path(f"{base}.planner.json")}
+    return {role: Path(f"{base}.{role}.json") for role in ("worker", "planner", "judge")}
 
 
 async def run_suite(
@@ -97,7 +99,7 @@ async def run_suite(
             browser,
             make("worker"),
             make("planner"),
-            None,
+            make("judge"),
             asyncio.Semaphore(workers),
             events,
         )
@@ -141,7 +143,11 @@ async def run_suite(
 def default_llm(role: str, cassette: Path | None, resume: bool) -> LLMClient | None:
     if cassette is None:
         return None
-    return build_client(cassette_path=cassette, fresh=not resume)
+    from web_qa_agent.llm.config import load_config
+
+    return build_client(
+        cassette_path=cassette, fresh=not resume, config=load_config().for_role(role)
+    )
 
 
 def load_summary(run_dir: Path) -> dict:

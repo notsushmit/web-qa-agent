@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T120320Z-S04-C01+C05",
+  "bug_flags": "C01,C05",
+  "expected": "story_ambiguous",
+  "why": "The second add invited by criterion 5 broke criterion 1's £50.00; the app was right."
+}

@@ -41,6 +41,13 @@ class LLMConfig(BaseModel):
     limits: Limits
     retry: Retry = Retry()
     chain: list[ChainEntry]
+    judge_chain: list[ChainEntry] = []
+
+    def for_role(self, role: str) -> "LLMConfig":
+        """The judge uses its own chain; everything else the main chain."""
+        if role == "judge" and self.judge_chain:
+            return self.model_copy(update={"chain": self.judge_chain})
+        return self
 
     def entry(self, name: str) -> ChainEntry:
         return next(e for e in self.chain if e.name == name)

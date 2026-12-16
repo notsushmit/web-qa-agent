@@ -290,8 +290,11 @@ def build_client(
 
 def describe_budget(ledger: Ledger, config: LLMConfig) -> list[dict]:
     """Remaining daily requests per chain entry, for printing before a live batch."""
-    rows = []
-    for entry in config.chain:
+    rows, seen = [], set()
+    for entry in [*config.chain, *config.judge_chain]:
+        if entry.name in seen:
+            continue
+        seen.add(entry.name)
         rows.append(
             {
                 "entry": entry.name,

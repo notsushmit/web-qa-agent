@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121609Z-S05-B01",
+  "bug_flags": "B01",
+  "expected": "real_bug",
+  "why": "B01: WELCOME10 ignores quantities, £5.00 off instead of £6.20."
+}

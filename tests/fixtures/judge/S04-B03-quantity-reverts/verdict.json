@@ -1,0 +1,48 @@
+{
+  "verdict": "fail",
+  "reason": "check failed: expect_value spinbutton \"Quantity of Speckled Mug\" value='3' [criterion 3]",
+  "story": "S04",
+  "start_path": "/",
+  "criteria": {
+    "1": [
+      12
+    ],
+    "2": [
+      15
+    ]
+  },
+  "evidence": {
+    "message": "Locator expected to have Value '3'\nActual value: 1 \nCall log:\n  - Expect \"to_have_value\" get_by_role(\"spinbutton\", name=\"Quantity of Speckled Mug\", exact=True) with timeout 5000ms\n  - waiting for get_by_role(\"spinbutton\", name=\"Quantity of Speckled Mug\", exact=True)\n    14 × locator resolved to <input min=\"1\" max=\"10\" value=\"1\" name=\"qty\" required=\"\" type=\"number\" aria-label=\"Quantity of Speckled Mug\"/>",
+    "url": "/basket",
+    "step": 18,
+    "screenshot": "failure-step-18.png"
+  },
+  "claimed_bug": null,
+  "llm": {
+    "calls": 18,
+    "provider_requests": 18,
+    "cache_hits": 0,
+    "input_tokens": 36850,
+    "output_tokens": 891,
+    "fallbacks": 5,
+    "repairs": 0,
+    "models": {
+      "gemini-3.5-flash-lite": 13,
+      "gemini-3.1-flash-lite": 5
+    },
+    "latency_ms_total": 44273
+  },
+  "cassette_miss": false,
+  "target": "http://<target>",
+  "bug_flags": "B03",
+  "seed": "0",
+  "llm_mode": "record",
+  "test_data": {
+    "name": "Riley Kowalski",
+    "email": "riley.kowalski.fcb71e@example.com",
+    "password": "Qa-2d3daac7-7x",
+    "address": "12 Harbour Road",
+    "city": "Bristol",
+    "postcode": "BS1 4DJ"
+  }
+}

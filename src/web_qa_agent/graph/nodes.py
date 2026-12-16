@@ -272,6 +272,71 @@ def build_nodes(runtime: Runtime) -> dict:
     async def judge_gate(state: SuiteState) -> dict:
         return {}
 
+    def dispatch_judge(state: SuiteState):
+        """Every agent outcome is judged: failures are labelled, passes audited."""
+        if runtime.judge_llm is None:
+            return "report"
+        sends = []
+        for flow_id, outcome in sorted(state.get("results", {}).items()):
+            if outcome["source"] != "agent" or flow_id in state.get("judgements", {}):
+                continue
+            plan_flows = state["plans"][outcome["story_id"]]["flows"]
+            flow = next(f for f in plan_flows if f["id"] == flow_id)
+            sends.append(
+                Send(
+                    "judge",
+                    {
+                        "flow": flow,
+                        "story": state["stories"][outcome["story_id"]],
+                        "outcome": outcome,
+                        "reproduction": state.get("reproductions", {}).get(flow_id),
+                    },
+                )
+            )
+        return sends or "report"
+
+    async def judge_node(payload: dict) -> dict:
+        from web_qa_agent.graph.judge import judge
+        from web_qa_agent.llm import CassetteMiss, LLMAgentError
+
+        flow, outcome = Flow(**payload["flow"]), payload["outcome"]
+        token = current_flow.set(flow.id)
+        try:
+            flow_dir = runtime.run_dir / outcome["run_dir"]
+            saved = flow_dir / "judgement.json"
+            previous = read_finished(saved, ("label", "judge_label"))
+            if previous is None:
+                try:
+                    previous = await judge(
+                        runtime.judge_llm,
+                        story_of(payload["story"]),
+                        flow,
+                        flow_dir,
+                        outcome,
+                        payload["reproduction"],
+                    )
+                except (LLMAgentError, CassetteMiss) as error:
+                    previous = {
+                        "label": "not_judged",
+                        "judge_label": None,
+                        "reason": str(error)[:300],
+                        "overrides": [],
+                    }
+                write_json(saved, previous)
+                events.emit(
+                    "judge.decision",
+                    label=previous["label"],
+                    judge_label=previous["judge_label"],
+                    model=previous.get("model"),
+                )
+                for problem in previous.get("overrides", []):
+                    events.emit(
+                        "judge.override", judge_label=previous["judge_label"], problem=problem
+                    )
+            return {"judgements": {flow.id: previous}}
+        finally:
+            current_flow.reset(token)
+
     return {
         "load_stories": load_stories,
         "plan": plan,
@@ -282,6 +347,8 @@ def build_nodes(runtime: Runtime) -> dict:
         "dispatch_repro": dispatch_repro,
         "reproduce": reproduce_node,
         "judge_gate": judge_gate,
+        "dispatch_judge": dispatch_judge,
+        "judge": judge_node,
     }
 
 

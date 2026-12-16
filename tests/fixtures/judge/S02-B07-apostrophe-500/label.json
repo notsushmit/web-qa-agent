@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121540Z-S02-B07",
+  "bug_flags": "B07",
+  "expected": "real_bug",
+  "why": "B07: a search containing an apostrophe returns HTTP 500."
+}

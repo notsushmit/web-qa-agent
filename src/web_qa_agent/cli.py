@@ -71,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
     suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
 
+    commands.add_parser("judge-eval", help="judge accuracy on tests/fixtures/judge")
+
     heals = commands.add_parser("apply-heals", help="update a compiled test from its heals.json")
     heals.add_argument("heals_file", type=Path)
     heals.add_argument("--dry-run", action="store_true", help="show the diff only")
@@ -142,6 +144,11 @@ def main(argv: list[str] | None = None) -> int:
             f"{summary['seconds']} s"
         )
         return 0
+
+    if args.command == "judge-eval":
+        from web_qa_agent.graph.judge_eval import main as judge_eval
+
+        return judge_eval()
 
     if args.command == "heal-eval":
         import json

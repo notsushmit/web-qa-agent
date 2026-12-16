@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T121053Z-S07-none",
+  "bug_flags": "none",
+  "expected": "supported_pass",
+  "why": "Each criterion has a check that tests it, including expect_value for criterion 4."
+}

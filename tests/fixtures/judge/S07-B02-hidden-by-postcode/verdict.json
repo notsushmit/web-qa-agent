@@ -1,0 +1,49 @@
+{
+  "verdict": "pass",
+  "reason": "every criterion has a passing check",
+  "story": "S07",
+  "start_path": "/",
+  "criteria": {
+    "1": [
+      16
+    ],
+    "2": [
+      22
+    ],
+    "3": [
+      23
+    ],
+    "4": [
+      24
+    ]
+  },
+  "evidence": {},
+  "claimed_bug": null,
+  "llm": {
+    "calls": 25,
+    "provider_requests": 25,
+    "cache_hits": 0,
+    "input_tokens": 45559,
+    "output_tokens": 1093,
+    "fallbacks": 7,
+    "repairs": 0,
+    "models": {
+      "gemini-3.5-flash-lite": 18,
+      "gemini-3.1-flash-lite": 7
+    },
+    "latency_ms_total": 58477
+  },
+  "cassette_miss": false,
+  "target": "http://<target>",
+  "bug_flags": "B02",
+  "seed": "0",
+  "llm_mode": "record",
+  "test_data": {
+    "name": "Jordan Lindqvist",
+    "email": "jordan.lindqvist.607aa5@example.com",
+    "password": "Qa-7a8b5185-7x",
+    "address": "12 Harbour Road",
+    "city": "Bristol",
+    "postcode": "BS1 4DJ"
+  }
+}

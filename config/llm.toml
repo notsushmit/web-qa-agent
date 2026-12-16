@@ -59,6 +59,46 @@ thinking_level = "minimal"
 timeout_seconds = 90
 max_output_tokens = 600
 
+# The judge chain: the strongest free model first, then the Flash-Lite entries above (same names,
+# so they share the main chain's daily ledger and per-minute limits).
+[[judge_chain]]
+name = "flash-3.8"
+provider = "gemini"
+model = "gemini-3.8-flash"
+# 20 RPD is the owner's AI Studio limit; RPM and TPM are not published, 5 and 250K are assumed.
+rpm = 5
+tpm = 250_000
+rpd = 20
+structured_output = true
+# This model rejects "minimal"; low is its lightest setting.
+thinking_level = "low"
+timeout_seconds = 90
+max_output_tokens = 800
+
+[[judge_chain]]
+name = "flash-lite-3.5"
+provider = "gemini"
+model = "gemini-3.5-flash-lite"
+rpm = 15
+tpm = 250_000
+rpd = 500
+structured_output = true
+thinking_level = "minimal"
+timeout_seconds = 60
+max_output_tokens = 800
+
+[[judge_chain]]
+name = "flash-lite-3.1"
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+rpm = 15
+tpm = 250_000
+rpd = 500
+structured_output = true
+thinking_level = "minimal"
+timeout_seconds = 60
+max_output_tokens = 800
+
 # Groq is used only when GROQ_API_KEY is set. Model and limits to be filled in later.
 # [[chain]]
 # name = "groq"

@@ -1,0 +1,40 @@
+{
+  "verdict": "fail",
+  "reason": "check failed: expect_text text='£50.00' [criterion 1]",
+  "story": "S04",
+  "start_path": "/",
+  "criteria": {},
+  "evidence": {
+    "message": "Locator expected to contain text '£50.00'\nActual value: \n  Skip to content\n    Wrenfield\n        Home\n        Shop all",
+    "url": "/basket",
+    "step": 9,
+    "screenshot": "failure-step-9.png"
+  },
+  "claimed_bug": null,
+  "llm": {
+    "calls": 9,
+    "provider_requests": 9,
+    "cache_hits": 0,
+    "input_tokens": 15054,
+    "output_tokens": 428,
+    "fallbacks": 0,
+    "repairs": 0,
+    "models": {
+      "gemini-3.5-flash-lite": 9
+    },
+    "latency_ms_total": 11694
+  },
+  "cassette_miss": false,
+  "target": "http://<target>",
+  "bug_flags": "C01+C05",
+  "seed": "0",
+  "llm_mode": "record",
+  "test_data": {
+    "name": "Riley Kowalski",
+    "email": "riley.kowalski.fcb71e@example.com",
+    "password": "Qa-2d3daac7-7x",
+    "address": "12 Harbour Road",
+    "city": "Bristol",
+    "postcode": "BS1 4DJ"
+  }
+}

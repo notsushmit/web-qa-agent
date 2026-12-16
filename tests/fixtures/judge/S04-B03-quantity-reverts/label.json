@@ -1,0 +1,6 @@
+{
+  "source_run": "20261215T122004Z-S04-B03",
+  "bug_flags": "B03",
+  "expected": "real_bug",
+  "why": "B03: the changed quantity reverts after browsing away."
+}
