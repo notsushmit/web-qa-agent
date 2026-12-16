@@ -45,6 +45,8 @@ ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Judge fixtures keep the throwaway repro scripts they were checked with; they are data.
+norecursedirs = [".*", "fixtures", "build", "dist"]
 pythonpath = ["targets/buggy_shop", "tests"]
 addopts = "-q -m 'not smoke and not e2e and not compiled'"
 markers = [
