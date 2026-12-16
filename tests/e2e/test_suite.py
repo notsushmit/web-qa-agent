@@ -176,3 +176,23 @@ def test_fast_mode_uses_the_compiled_test_and_no_model(isolated):
     both, _ = suite(isolated, make, "both", isolated / "suite-both")
     assert both["verdicts"] == {"pass (compiled)": 2}  # S02's test asserts criteria 1 to 5
     assert len(providers["planner"].calls) == 1  # plan came from the cache
+
+
+def test_failed_flows_are_reproduced_before_judging(isolated):
+    failing = [*search("LINEN"), {"kind": "expect_text", "text": "Nothing found", "criterion": 2}]
+    scripts = {
+        "planner": {None: [json.dumps(PLAN)]},
+        "worker": {
+            "S02-F1": [json.dumps(a) for a in failing],
+            "S02-F2": [json.dumps(a) for a in F2],
+        },
+    }
+    make, _ = factory(isolated, scripts)
+    summary, run_dir = suite(isolated, make, "explore")
+    assert summary["verdicts"] == {"fail (agent)": 1, "pass (agent)": 1}
+    assert summary["reproductions"]["S02-F1"]["result"] == "reproducible"
+    assert "S02-F2" not in summary["reproductions"]  # passes are not reproduced
+    assert (run_dir / "flows/S02-F1/repro/test_repro.py").exists()
+    events = [e for e in read_events(run_dir / "events.jsonl") if e["event"] == "reproduce.result"]
+    assert [(e["flow"], e["result"]) for e in events] == [("S02-F1", "reproducible")]
+    assert "reproducible (3/3)" in (run_dir / "report.md").read_text()

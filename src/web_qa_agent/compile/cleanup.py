@@ -19,12 +19,16 @@ def same_action(a: dict, b: dict) -> bool:
     return all(a.get(key) == b.get(key) for key in SAME_KEYS)
 
 
-def clean(steps: list[Step]) -> Cleaned:
+def clean(steps: list[Step], keep_failure: bool = False) -> Cleaned:
+    """keep_failure (repro mode): also keep the failed check, which is the step to reproduce."""
     out = Cleaned([])
     for step in steps:
         kind = step.action["kind"]
         if kind == "done":
             continue  # the final done is not code; refused ones are dropped too
+        if keep_failure and step.status == "failed":
+            out.steps.append(step)
+            continue
         if step.status != "ok":
             out.log.append(f"dropped step {step.index}: {step.status} ({kind})")
             continue

@@ -26,7 +26,15 @@ CASSETTES = ROOT / "tests" / "cassettes" / "suite"
 def build_graph(runtime: Runtime) -> StateGraph:
     nodes = build_nodes(runtime)
     graph = StateGraph(SuiteState)
-    for name in ("load_stories", "plan", "fast_path", "worker", "collect"):
+    for name in (
+        "load_stories",
+        "plan",
+        "fast_path",
+        "worker",
+        "collect",
+        "reproduce",
+        "judge_gate",
+    ):
         graph.add_node(name, nodes[name])
 
     async def report(state: SuiteState) -> dict:
@@ -39,7 +47,9 @@ def build_graph(runtime: Runtime) -> StateGraph:
     graph.add_edge("plan", "fast_path")
     graph.add_conditional_edges("fast_path", nodes["dispatch"], ["worker", "collect"])
     graph.add_edge("worker", "collect")
-    graph.add_edge("collect", "report")
+    graph.add_conditional_edges("collect", nodes["dispatch_repro"], ["reproduce", "judge_gate"])
+    graph.add_edge("reproduce", "judge_gate")
+    graph.add_edge("judge_gate", "report")
     graph.add_edge("report", END)
     return graph
 

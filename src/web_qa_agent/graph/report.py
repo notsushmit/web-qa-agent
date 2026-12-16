@@ -25,6 +25,17 @@ def label(outcome: dict | None) -> str:
     return f"{outcome['verdict']} ({outcome['source']})"
 
 
+def repro_cell(result: dict | None) -> str:
+    if not result:
+        return "-"
+    matches = result.get("matches") or []
+    return (
+        f"{result['result']} ({matches.count('same')}/{len(matches)})"
+        if matches
+        else result["result"]
+    )
+
+
 def cell(text) -> str:
     return " ".join(str(text or "").split()).replace("|", "\\|")[:140]
 
@@ -81,17 +92,18 @@ def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None
         "test passed but does not assert that flow's criteria, and fast mode runs no agent: "
         "nothing in this run checked them.",
         "",
-        "| Flow | Criteria | Verdict | Source | Judge | Reason | Steps | LLM calls |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Flow | Criteria | Verdict | Source | Repro | Judge | Reason | Steps | LLM calls |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
         outcome, flow = row["outcome"], row["flow"]
         judgement = state.get("judgements", {}).get(flow["id"], {})
         if outcome is None:
-            lines.append(f"| {flow['id']} | {flow['criteria']} | not run | - | - | - | - | - |")
+            lines.append(f"| {flow['id']} | {flow['criteria']} | not run | - | - | - | - | - | - |")
             continue
         lines.append(
             f"| {flow['id']} | {flow['criteria']} | {outcome['verdict']} | {outcome['source']} "
+            f"| {repro_cell(state.get('reproductions', {}).get(flow['id']))} "
             f"| {judgement.get('label', '-')} | {cell(outcome['reason'])} | {outcome['steps']} "
             f"| {outcome.get('llm', {}).get('calls', 0)} |"
         )

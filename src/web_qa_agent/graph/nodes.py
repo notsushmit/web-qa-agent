@@ -228,6 +228,50 @@ def build_nodes(runtime: Runtime) -> dict:
     async def collect(state: SuiteState) -> dict:
         return {}
 
+    def dispatch_repro(state: SuiteState):
+        """Every failed agent flow gets a deterministic reproduction before judging."""
+        sends = []
+        for flow_id, outcome in sorted(state.get("results", {}).items()):
+            if outcome["source"] != "agent" or outcome["verdict"] != "fail":
+                continue
+            if flow_id in state.get("reproductions", {}):
+                continue
+            sends.append(
+                Send(
+                    "reproduce",
+                    {
+                        "flow_id": flow_id,
+                        "run_dir": outcome["run_dir"],
+                        "target_url": state["target_url"],
+                    },
+                )
+            )
+        return sends or "judge_gate"
+
+    async def reproduce_node(payload: dict) -> dict:
+        from web_qa_agent.graph.reproduce import reproduce
+
+        token = current_flow.set(payload["flow_id"])
+        try:
+            async with runtime.workers:
+                started = time.monotonic()
+                result = await reproduce(
+                    runtime.run_dir / payload["run_dir"], payload["target_url"]
+                )
+            events.emit(
+                "reproduce.result",
+                result=result["result"],
+                matches=result.get("matches"),
+                seconds=round(time.monotonic() - started, 2),
+            )
+            return {"reproductions": {payload["flow_id"]: result}}
+        finally:
+            current_flow.reset(token)
+
+    @timed(runtime, "judge_gate")
+    async def judge_gate(state: SuiteState) -> dict:
+        return {}
+
     return {
         "load_stories": load_stories,
         "plan": plan,
@@ -235,6 +279,9 @@ def build_nodes(runtime: Runtime) -> dict:
         "dispatch": dispatch,
         "worker": worker,
         "collect": collect,
+        "dispatch_repro": dispatch_repro,
+        "reproduce": reproduce_node,
+        "judge_gate": judge_gate,
     }
 
 

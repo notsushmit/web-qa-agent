@@ -32,6 +32,8 @@ class RunSource:
     steps: list[Step]
     origin: str  # where it was read from, for the generated header
     notes: list[str] = field(default_factory=list)
+    data_key: str = ""  # what the run's test data was derived from (story or flow id)
+    evidence: dict = field(default_factory=dict)  # for failed runs: where it failed
 
 
 def _steps(raw: list[dict]) -> list[Step]:
@@ -53,7 +55,7 @@ def _steps(raw: list[dict]) -> list[Step]:
     return steps
 
 
-def load_source(path: Path) -> RunSource:
+def load_source(path: Path, allow_fail: bool = False) -> RunSource:
     path = Path(path)
     if path.is_dir():
         verdict = json.loads((path / "verdict.json").read_text())
@@ -65,12 +67,13 @@ def load_source(path: Path) -> RunSource:
         raw = verdict["steps"]
         story_path = ROOT / verdict["story"]
         flags, seed = verdict["bug_flags"], verdict["seed"]
-    if verdict["verdict"] != "pass":
+    if verdict["verdict"] != "pass" and not allow_fail:
         raise NotCompilable(f"{path} has verdict {verdict['verdict']}; only passing runs compile")
     try:
         origin = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         origin = path.name
+    flow = verdict.get("flow") or {}
     return RunSource(
         story_path=story_path,
         story=load_story(story_path),
@@ -79,6 +82,8 @@ def load_source(path: Path) -> RunSource:
         verdict=verdict["verdict"],
         steps=_steps(raw),
         origin=origin,
+        data_key=flow.get("id") or verdict["story"] if path.is_dir() else "",
+        evidence=verdict.get("evidence") or {},
     )
 
 
