@@ -1,5 +1,5 @@
 .PHONY: setup lint fmt test e2e up down smoke budget replay compile compiled-test compiled-cosmetic \
-	heal-eval suite-replay suite-shop resume-kill resume-continue chaos
+	heal-eval suite-replay suite-shop resume-kill resume-continue resume-test chaos
 
 setup:
 	uv sync
@@ -102,6 +102,10 @@ resume-kill: suite-shop
 	pid=$$(sed -n 's/^pid=//p' "$$dir/frozen"); kill -KILL $$pid; \
 	echo "sent SIGKILL to the suite process $$pid after $$(head -1 "$$dir/frozen")"; \
 	wait; exit 137
+
+# SIGKILL the recorded suite after 4 flows, mid-reproduction and mid-judge; resume each (no LLM)
+resume-test: suite-shop
+	uv run pytest tests/e2e/test_resume.py -m resume -p no:cacheprovider
 
 # Resume the killed run: same conclusions as the recording, no finished work repeated.
 resume-continue: suite-shop

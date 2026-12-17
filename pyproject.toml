@@ -48,11 +48,12 @@ testpaths = ["tests"]
 # Judge fixtures keep the throwaway repro scripts they were checked with; they are data.
 norecursedirs = [".*", "fixtures", "build", "dist"]
 pythonpath = ["targets/buggy_shop", "tests"]
-addopts = "-q -m 'not smoke and not e2e and not compiled'"
+addopts = "-q -m 'not smoke and not e2e and not compiled and not resume'"
 markers = [
     "smoke: needs a running target and a browser (see Makefile)",
     "e2e: needs buggy-shop running with BUG_FLAGS=none and a browser",
     "compiled: compiled Playwright tests; need their target running",
+    "resume: kills the recorded suite with SIGKILL and resumes it (make resume-test)",
 ]
 
 [dependency-groups]

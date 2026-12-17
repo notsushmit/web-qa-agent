@@ -28,8 +28,13 @@ def audit(run_dir: Path, hits: Path | None = None) -> dict:
     judged = {e["flow"] for e in before if e["event"] == "judge.decision"}
     started = {e["flow"] for e in before if e["event"] == "flow.dispatch"}
     partial = sorted(started - finished)
+    reproduced = {e["flow"] for e in before if e["event"] == "reproduce.result"}
     for e in after:
         flow, role = e.get("flow"), e.get("role")
+        if e["event"] == "reproduce.result" and flow in reproduced and not e.get("read_back"):
+            problems.append(f"{flow} was reproduced before the kill and was reproduced again")
+        if e["event"] == "judge.decision" and flow in judged:
+            problems.append(f"{flow} was judged before the kill and was judged again")
         if e["event"] == "llm.call" and role == "worker" and flow in finished:
             problems.append(f"{flow} finished before the kill but asked the worker model again")
         if e["event"] == "llm.call" and role == "judge" and flow in judged:
@@ -59,8 +64,22 @@ def audit(run_dir: Path, hits: Path | None = None) -> dict:
                 data.exists()
             ):
                 problems.append(f"{flow_id}: {name} missing")
+    for name in ("reproduce.result", "judge.decision"):
+        seen = [e["flow"] for e in events if e["event"] == name and not e.get("read_back")]
+        for flow_id in sorted({f for f in seen if seen.count(f) > 1}):
+            problems.append(f"{flow_id}: {seen.count(flow_id)} {name} events, expected 1")
+    allowed = {"run-1", "run-2", "run-3", "baseline", "conftest.py", "test_repro.py"}
+    allowed |= {"locators.json", "reproduction.json", "__pycache__"}
+    for repro in sorted(run_dir.glob("flows/*/repro")):
+        stray = sorted(p.name for p in repro.iterdir() if p.name not in allowed)
+        if stray:
+            problems.append(f"{repro.parent.name}: unexpected files in repro/: {stray}")
+        for run in repro.glob("run-*"):
+            if not (run / "progress.json").exists() and not (run / "junit.xml").exists():
+                problems.append(f"{repro.parent.name}: {run.name} was left unfinished")
     return {
         "finished_before_kill": sorted(finished),
+        "reproduced_before_kill": sorted(reproduced),
         "judged_before_kill": sorted(judged),
         "partial_at_kill": partial,
         "moved_to_attempts": sorted(

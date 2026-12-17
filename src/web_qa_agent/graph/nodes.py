@@ -413,6 +413,8 @@ def build_nodes(runtime: Runtime) -> dict:
             async with runtime.workers:
                 started = time.monotonic()
                 calls, _free = recipes.split(payload["target"], payload["preconditions"])
+                saved = runtime.run_dir / payload["run_dir"] / "repro" / "reproduction.json"
+                read_back = "baseline" in (read_finished(saved, ("result",)) or {})
                 result = await reproduce(
                     runtime.run_dir / payload["run_dir"],
                     payload["target_url"],
@@ -425,6 +427,7 @@ def build_nodes(runtime: Runtime) -> dict:
                 matches=result.get("matches"),
                 baseline=result["baseline"]["result"],
                 seconds=round(time.monotonic() - started, 2),
+                read_back=read_back,
             )
             return {"reproductions": {payload["flow_id"]: result}}
         finally:
