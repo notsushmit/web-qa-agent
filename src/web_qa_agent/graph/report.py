@@ -6,6 +6,7 @@ from pathlib import Path
 
 from web_qa_agent.graph.events import read_events
 from web_qa_agent.graph.nodes import flow_rows
+from web_qa_agent.graph.reproduce import suspect_line
 from web_qa_agent.graph.state import SuiteState
 
 MODES = {
@@ -41,6 +42,8 @@ def judge_cell(judgement: dict, outcome: dict) -> str:
     failed = outcome["verdict"] == "fail"
     if failed and label != "-" and judgement.get("baseline", "no_baseline") == "no_baseline":
         return f"{label} (unverified against baseline)"
+    if judgement.get("baseline_healed"):
+        return f"{label} (baseline_healed: the baseline pass needed healed locators)"
     return label
 
 
@@ -48,8 +51,8 @@ def baseline_cell(result: dict | None) -> str:
     return ((result or {}).get("baseline") or {}).get("result", "-")
 
 
-def cell(text) -> str:
-    return " ".join(str(text or "").split()).replace("|", "\\|")[:140]
+def cell(text, limit: int = 140) -> str:
+    return " ".join(str(text or "").split()).replace("|", "\\|")[:limit]
 
 
 def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None) -> dict:
@@ -123,6 +126,23 @@ def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None
             f"| {judge_cell(judgement, outcome)} | {cell(outcome['reason'])} | {outcome['steps']} "
             f"| {outcome.get('llm', {}).get('calls', 0)} |"
         )
+    suspects = [r for r in rows if r["outcome"] and r["outcome"]["verdict"] == "suspect"]
+    if suspects:
+        lines += [
+            "",
+            "## Suspect passes (not counted as passes)",
+            "",
+            "Every check passed, but the tester noted a bug or the judge found a criterion the "
+            "checks do not test. These flows get the same replay and baseline check as a "
+            "failure; the judge label is its audit of the pass.",
+            "",
+        ]
+        for row in suspects:
+            flow_id = row["flow"]["id"]
+            lines.append(
+                f"- {flow_id}: {cell('; '.join(row['outcome'].get('suspect', [])), 400)}. "
+                f"{cell(suspect_line(state.get('reproductions', {}).get(flow_id)), 400)}"
+            )
     setup = [r for r in rows if r["outcome"] and r["outcome"]["verdict"] == "setup_failed"]
     if setup:
         lines += [

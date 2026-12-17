@@ -59,10 +59,13 @@ thinking_level = "minimal"
 timeout_seconds = 90
 max_output_tokens = 600
 
-# The judge chain: the strongest free model first, then the Flash-Lite entries above (same names,
-# so they share the main chain's daily ledger and per-minute limits).
+# The judge chain: the Flash-Lite entries above (same names, so they share the main chain's daily
+# ledger and per-minute limits). flash-3.8 is opt-in only (opt_in = true): it scored 10/12 on the
+# judge fixtures but has 20 requests a day, took over 180 s, and returned 503s (DECISIONS.md 64).
+# Use it with `judge-eval --entry flash-3.8` or LLM_OPT_IN=flash-3.8.
 [[judge_chain]]
 name = "flash-3.8"
+opt_in = true
 provider = "gemini"
 model = "gemini-3.8-flash"
 # 20 RPD is the owner's AI Studio limit; RPM and TPM are not published, 5 and 250K are assumed.

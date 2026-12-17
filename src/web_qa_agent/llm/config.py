@@ -1,5 +1,6 @@
 """Typed view of config/llm.toml."""
 
+import os
 import tomllib
 from pathlib import Path
 from typing import Literal
@@ -21,6 +22,8 @@ class ChainEntry(BaseModel):
     thinking_level: str | None = None
     timeout_seconds: float = 60
     max_output_tokens: int = 600
+    # Left out of its chain unless named in LLM_OPT_IN (comma-separated) or chosen explicitly.
+    opt_in: bool = False
 
 
 class Limits(BaseModel):
@@ -43,11 +46,14 @@ class LLMConfig(BaseModel):
     chain: list[ChainEntry]
     judge_chain: list[ChainEntry] = []
 
-    def for_role(self, role: str) -> "LLMConfig":
-        """The judge uses its own chain; everything else the main chain."""
-        if role == "judge" and self.judge_chain:
-            return self.model_copy(update={"chain": self.judge_chain})
-        return self
+    def for_role(self, role: str, opt_in: tuple[str, ...] | None = None) -> "LLMConfig":
+        """The judge uses its own chain; everything else the main chain. Opt-in entries are
+        left out unless named in `opt_in` (default: LLM_OPT_IN)."""
+        if opt_in is None:
+            opt_in = tuple(n.strip() for n in os.environ.get("LLM_OPT_IN", "").split(",") if n)
+        chain = self.judge_chain if role == "judge" and self.judge_chain else self.chain
+        chain = [e for e in chain if not e.opt_in or e.name in opt_in]
+        return self.model_copy(update={"chain": chain})
 
     def entry(self, name: str) -> ChainEntry:
         return next(e for e in self.chain if e.name == name)

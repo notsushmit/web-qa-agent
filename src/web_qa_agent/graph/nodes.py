@@ -26,6 +26,23 @@ PASSING = ("pass", "healed-pass")
 NOT_JUDGED = ("setup_failed", "infra_error")
 
 
+def suspect_reasons(outcome: dict, judgement: dict | None) -> list[str]:
+    """Why an agent pass is not trusted as a pass: the tester noted a bug, or the judge found a
+    criterion its checks do not test. Such a flow's verdict becomes `suspect`."""
+    if outcome["source"] != "agent" or outcome["verdict"] not in ("pass", "suspect"):
+        return []
+    reasons = []
+    if outcome.get("claimed_bug"):
+        reasons.append(f"the tester noted a bug: {outcome['claimed_bug']}")
+    if (judgement or {}).get("label") == "unsupported_pass":
+        unsupported = judgement.get("unsupported_criteria") or []
+        reasons.append(
+            "the judge found criteria its checks do not test: "
+            + (", ".join(map(str, unsupported)) or "-")
+        )
+    return reasons
+
+
 def flow_of(state: SuiteState, outcome: dict) -> dict:
     flows = state["plans"][outcome["story_id"]]["flows"]
     return next(f for f in flows if f["id"] == outcome["flow_id"])
@@ -375,20 +392,18 @@ def build_nodes(runtime: Runtime) -> dict:
                 continue
             if flow_id in state.get("reproductions", {}):
                 continue
-            sends.append(
-                Send(
-                    "reproduce",
-                    {
-                        "flow_id": flow_id,
-                        "run_dir": outcome["run_dir"],
-                        "target_url": state["target_url"],
-                        "baseline_url": state.get("baseline_url") or None,
-                        "target": state["target"],
-                        "preconditions": flow_of(state, outcome)["preconditions"],
-                    },
-                )
-            )
+            sends.append(Send("reproduce", repro_payload(state, flow_id, outcome)))
         return sends or "judge_gate"
+
+    def repro_payload(state: SuiteState, flow_id: str, outcome: dict) -> dict:
+        return {
+            "flow_id": flow_id,
+            "run_dir": outcome["run_dir"],
+            "target_url": state["target_url"],
+            "baseline_url": state.get("baseline_url") or None,
+            "target": state["target"],
+            "preconditions": flow_of(state, outcome)["preconditions"],
+        }
 
     async def reproduce_node(payload: dict) -> dict:
         from web_qa_agent.graph.reproduce import reproduce
@@ -422,7 +437,7 @@ def build_nodes(runtime: Runtime) -> dict:
     def dispatch_judge(state: SuiteState):
         """Every agent outcome is judged: failures are labelled, passes audited."""
         if runtime.judge_llm is None:
-            return "report"
+            return "suspect_gate"
         sends = []
         for flow_id, outcome in sorted(state.get("results", {}).items()):
             if outcome["source"] != "agent" or flow_id in state.get("judgements", {}):
@@ -441,7 +456,7 @@ def build_nodes(runtime: Runtime) -> dict:
                     },
                 )
             )
-        return sends or "report"
+        return sends or "suspect_gate"
 
     async def judge_node(payload: dict) -> dict:
         from web_qa_agent.graph.judge import judge
@@ -485,7 +500,34 @@ def build_nodes(runtime: Runtime) -> dict:
         finally:
             current_flow.reset(token)
 
+    @timed(runtime, "suspect_gate")
+    async def suspect_gate(state: SuiteState) -> dict:
+        """After judging: a pass with a tester's bug note or an unsupported_pass label becomes
+        `suspect`. The judge saw the same evidence as for any pass (its pass audit); the
+        suspect's replay and baseline come after it and are reported next to the label."""
+        changed = {}
+        for flow_id, outcome in sorted(state.get("results", {}).items()):
+            reasons = suspect_reasons(outcome, state.get("judgements", {}).get(flow_id))
+            if reasons and outcome["verdict"] != "suspect":
+                changed[flow_id] = {**outcome, "verdict": "suspect", "suspect": reasons}
+                token = current_flow.set(flow_id)
+                events.emit("flow.suspect", reasons=reasons)
+                current_flow.reset(token)
+        return {"results": changed} if changed else {}
+
+    def dispatch_suspect(state: SuiteState):
+        """Every suspect pass gets the same replay and baseline check as a failure."""
+        sends = [
+            Send("reproduce_suspect", repro_payload(state, flow_id, outcome))
+            for flow_id, outcome in sorted(state.get("results", {}).items())
+            if outcome["verdict"] == "suspect" and flow_id not in state.get("reproductions", {})
+        ]
+        return sends or "report"
+
     return {
+        "suspect_gate": suspect_gate,
+        "dispatch_suspect": dispatch_suspect,
+        "reproduce_suspect": reproduce_node,
         "load_stories": load_stories,
         "plan": plan,
         "fast_path": fast_path,

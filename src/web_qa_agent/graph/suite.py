@@ -38,6 +38,8 @@ def build_graph(runtime: Runtime) -> StateGraph:
         "reproduce",
         "judge_gate",
         "judge",
+        "suspect_gate",
+        "reproduce_suspect",
     ):
         graph.add_node(name, nodes[name])
 
@@ -53,8 +55,12 @@ def build_graph(runtime: Runtime) -> StateGraph:
     graph.add_edge("worker", "collect")
     graph.add_conditional_edges("collect", nodes["dispatch_repro"], ["reproduce", "judge_gate"])
     graph.add_edge("reproduce", "judge_gate")
-    graph.add_conditional_edges("judge_gate", nodes["dispatch_judge"], ["judge", "report"])
-    graph.add_edge("judge", "report")
+    graph.add_conditional_edges("judge_gate", nodes["dispatch_judge"], ["judge", "suspect_gate"])
+    graph.add_edge("judge", "suspect_gate")
+    graph.add_conditional_edges(
+        "suspect_gate", nodes["dispatch_suspect"], ["reproduce_suspect", "report"]
+    )
+    graph.add_edge("reproduce_suspect", "report")
     graph.add_edge("report", END)
     return graph
 

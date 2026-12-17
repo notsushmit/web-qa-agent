@@ -15,8 +15,9 @@ CASSETTES = ROOT / "tests" / "cassettes" / "judge"
 
 
 def judge_config(entry: str | None):
-    """The judge chain, or exactly one of its entries (no spill, for per-model accuracy)."""
-    config = load_config().for_role("judge")
+    """The judge chain, or exactly one of its entries (no spill, for per-model accuracy); an
+    entry named here is used even if it is opt-in."""
+    config = load_config().for_role("judge", opt_in=(entry,) if entry else None)
     if entry is None:
         return config
     chosen = [e for e in config.chain if e.name == entry]
@@ -174,6 +175,7 @@ def main(entry: str | None = None, retries: int = 0) -> int:
         print(
             f"{mark} {row['case']:30} expected {row['expected']:17} got {row['label']:17} "
             f"(judge said {row['judge_label']}; {row.get('model')})"
+            + ("; baseline_healed" if row.get("baseline_healed") else "")
         )
     print(f"judge accuracy: {report['correct']}/{report['cases']}; calls {report['llm']['calls']}")
     print(confusion(report["rows"]))

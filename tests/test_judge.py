@@ -254,3 +254,89 @@ def test_fixture_baselines_match_the_ground_truth():
         baseline = repro["baseline"]["result"]
         want = "passes_on_baseline" if expected == "real_bug" else "fails_on_baseline"
         assert baseline == want, case.name
+
+
+def test_a_real_bug_whose_baseline_pass_needed_heals_is_marked_baseline_healed():
+    from web_qa_agent.files import read_finished
+    from web_qa_agent.graph.judge import baseline_healed
+    from web_qa_agent.graph.report import judge_cell
+    from web_qa_agent.graph.reproduce import healed_steps
+
+    clean = {**PASSES, "baseline": {**PASSES["baseline"], "run": {"heals": []}}}
+    healed_run = {
+        "heals": [{"step": "step-04", "outcome": "healed"}, {"step": "x", "outcome": "not healed"}]
+    }
+    healed = {**PASSES, "baseline": {**PASSES["baseline"], "run": healed_run}}
+    assert healed_steps(healed_run) == 1
+    assert not baseline_healed("real_bug", clean)
+    assert baseline_healed("real_bug", healed)
+    # only a real_bug resting on a baseline pass is marked
+    assert not baseline_healed("unconfirmed", healed)
+    fails = {**FAILS, "baseline": {**FAILS["baseline"], "run": healed_run}}
+    assert not baseline_healed("real_bug", fails)
+    cell = judge_cell(
+        {"label": "real_bug", "baseline": "passes_on_baseline", "baseline_healed": True}, FAIL
+    )
+    assert "baseline_healed" in cell
+    # the labelled set has one: S04-B03's baseline pass healed the quantity field's locator
+    repro = read_finished(
+        ROOT / "tests/fixtures/judge/S04-B03-quantity-reverts/repro/reproduction.json"
+    )
+    assert baseline_healed("real_bug", repro)
+
+
+def test_opt_in_chain_entries_stay_out_unless_named(monkeypatch):
+    from web_qa_agent.graph.judge_eval import judge_config
+    from web_qa_agent.llm.config import load_config
+
+    monkeypatch.delenv("LLM_OPT_IN", raising=False)
+    names = [e.name for e in load_config().for_role("judge").chain]
+    assert "flash-3.8" not in names and names[0] == "flash-lite-3.5"
+    monkeypatch.setenv("LLM_OPT_IN", "flash-3.8")
+    assert load_config().for_role("judge").chain[0].name == "flash-3.8"
+    monkeypatch.delenv("LLM_OPT_IN")
+    assert [e.name for e in judge_config("flash-3.8").chain] == ["flash-3.8"]
+
+
+def test_a_pass_with_a_bug_note_or_an_unsupported_label_is_suspect():
+    from web_qa_agent.graph.nodes import suspect_reasons
+
+    agent_pass = {"source": "agent", "verdict": "pass", "claimed_bug": None}
+    assert suspect_reasons(agent_pass, {"label": "supported_pass"}) == []
+    noted = {**agent_pass, "claimed_bug": "accepted sam@example"}
+    assert suspect_reasons(noted, {"label": "supported_pass"}) == [
+        "the tester noted a bug: accepted sam@example"
+    ]
+    unsupported = {"label": "unsupported_pass", "unsupported_criteria": [2]}
+    assert suspect_reasons(agent_pass, unsupported) == [
+        "the judge found criteria its checks do not test: 2"
+    ]
+    assert len(suspect_reasons(noted, unsupported)) == 2
+    assert suspect_reasons(noted, None)  # no judge: the note alone is enough
+    # failures, compiled passes and set-up failures are never suspect
+    assert suspect_reasons({**noted, "verdict": "fail"}, unsupported) == []
+    assert suspect_reasons({**noted, "source": "compiled"}, unsupported) == []
+    # the judge audits a suspect like any pass
+    label, problems = apply_rules(
+        judged("supported_pass", quote="Result: pass"),
+        {"verdict": "suspect", "evidence": {}},
+        None,
+        "Result: pass (every criterion has a passing check)",
+    )
+    assert (label, problems) == ("supported_pass", [])
+
+
+def test_a_suspect_baseline_lists_every_difference():
+    from web_qa_agent.graph.reproduce import suspect_baseline, suspect_line
+
+    same = suspect_baseline({"passed": True, "reached": 6, "soft_failures": [], "heals": []})
+    assert same["result"] == "passes_on_baseline"
+    soft = {"passed": True, "reached": 6, "soft_failures": [{"step": 5, "message": "4 found"}]}
+    assert suspect_baseline(soft)["result"] == "fails_on_baseline"
+    stopped = {"passed": False, "reached": 8, "message": "Timeout", "soft_failures": []}
+    assert suspect_baseline(stopped)["result"] == "fails_on_baseline"
+    assert suspect_baseline({"passed": False, "setup_failed": "x"})["result"] == "no_baseline"
+    line = suspect_line(
+        {"result": "reproducible", "matches": ["same"] * 3, "baseline": suspect_baseline(soft)}
+    )
+    assert "3/3 passed again" in line and "differs on the baseline: step 5 (4 found)" in line

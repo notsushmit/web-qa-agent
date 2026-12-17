@@ -11,11 +11,11 @@
    "judge": "supported_pass"
   },
   "S02-F2": {
-   "verdict": "pass",
+   "verdict": "suspect",
    "source": "agent",
    "steps": 6,
-   "reproduction": null,
-   "baseline": null,
+   "reproduction": "reproducible",
+   "baseline": "fails_on_baseline",
    "judge": "unsupported_pass"
   },
   "S02-F3": {
@@ -75,11 +75,11 @@
    "judge": "supported_pass"
   },
   "S07-F2": {
-   "verdict": "pass",
+   "verdict": "suspect",
    "source": "agent",
    "steps": 9,
-   "reproduction": null,
-   "baseline": null,
+   "reproduction": "reproducible",
+   "baseline": "fails_on_baseline",
    "judge": "unsupported_pass"
   },
   "S07-F3": {

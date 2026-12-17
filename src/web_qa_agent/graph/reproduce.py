@@ -19,6 +19,13 @@ Two differences from the target runs keep the comparison about the failing check
 differ on the baseline; and checks before the failing one are recorded but not fatal, because
 an agent sometimes asserts the very behaviour that is wrong ("Nothing found for LINEN").
 
+A suspect pass (the tester noted a bug, or the judge found a criterion its checks do not test)
+is replayed the same way, with its last step as the point: reproducible means the passing steps
+pass again 3/3. On the baseline every check is soft, so all differences are listed:
+
+  passes_on_baseline -> every step and check also passes there: the checks see no difference
+  fails_on_baseline  -> a step or check fails there: the baseline behaves differently
+
 A flow that started from precondition recipes gets the same recipes before every run, in a
 fresh context with a fresh user; the browser state they leave is handed to the script.
 """
@@ -187,7 +194,9 @@ def build_script(flow_dir: Path) -> tuple[Path, dict]:
             raise Unreplayable(f"step {step.index} has no recorded locator")
     failed = [s.index for s in source.steps if s.status == "failed"]
     evidence = source.evidence
-    if failed:
+    if source.verdict == "pass":
+        point = {"kind": "pass", "step": source.steps[-1].index if source.steps else 0}
+    elif failed:
         point = {"kind": "check", "step": failed[-1]}
     elif evidence.get("message", "").startswith(("HTTP", "uncaught")):
         point = {
@@ -201,7 +210,10 @@ def build_script(flow_dir: Path) -> tuple[Path, dict]:
     out.mkdir(exist_ok=True)
     (out / "conftest.py").write_text(CONFTEST)
     script = out / "test_repro.py"
-    renderer = Renderer(source, repro=True, point_step=point["step"])
+    # A pass has no failing check: every check is soft (fatal on the target only).
+    renderer = Renderer(
+        source, repro=True, point_step=None if point["kind"] == "pass" else point["step"]
+    )
     script.write_text(renderer.render(cleaned.steps, cleaned.log, {}))
     _format(script)
     write_json(out / "locators.json", renderer.sidecar_json())  # fingerprints come in run 1
@@ -297,6 +309,8 @@ def same_failure(run: dict, point: dict) -> str:
     'setup_failed' (a precondition recipe failed, so the steps never ran)."""
     if run.get("setup_failed"):
         return "setup_failed"
+    if point["kind"] == "pass":  # a suspect pass: "same" is passing again
+        return "same" if run["passed"] else "diverged"
     if run["passed"]:
         return "passed"
     if point["kind"] == "app_error":
@@ -364,6 +378,8 @@ async def baseline_check(flow_dir: Path, saved: dict, baseline_url: str | None, 
     if not saved.get("script"):
         return {"result": "no_baseline", "reason": "nothing to replay"}
     run = await run_once(flow_dir / saved["script"], baseline_url, "baseline", setup, "on")
+    if saved["point"]["kind"] == "pass":
+        return suspect_baseline(run)
     match = same_failure(run, saved["point"])
     result = {"passed": "passes_on_baseline", "same": "fails_on_baseline"}.get(match)
     if result is None:
@@ -374,7 +390,45 @@ async def baseline_check(flow_dir: Path, saved: dict, baseline_url: str | None, 
             "match": match,
             "run": run,
         }
-    return {"result": result, "match": match, "run": run}
+    return {"result": result, "match": match, "run": run, "heals": healed_steps(run)}
+
+
+def suspect_baseline(run: dict) -> dict:
+    """A suspect pass on the baseline: does any step or check behave differently there?"""
+    if run.get("setup_failed"):
+        reason = f"could not set up the flow on the baseline: {run['setup_failed']}"
+        return {"result": "no_baseline", "reason": reason[:300], "run": run}
+    differ = bool(run.get("soft_failures")) or not run["passed"]
+    return {
+        "result": "fails_on_baseline" if differ else "passes_on_baseline",
+        "match": "diverged" if differ else "passed",
+        "run": run,
+        "heals": healed_steps(run),
+    }
+
+
+def suspect_line(reproduction: dict | None) -> str:
+    """How a suspect pass's replay and baseline read in the report."""
+    if not reproduction:
+        return "not replayed"
+    text = f"replay {summary_line(reproduction).replace('same failure', 'passed again')}"
+    baseline = reproduction.get("baseline") or {}
+    run = baseline.get("run") or {}
+    if baseline.get("result") == "fails_on_baseline":
+        where = [f"step {f['step']} ({f['message']})" for f in run.get("soft_failures", [])]
+        if not run.get("passed"):
+            where.append(f"stopped at step {run.get('reached')}: {run.get('message') or '-'}")
+        text += "; differs on the baseline: " + "; ".join(where)
+    elif baseline.get("result") == "passes_on_baseline":
+        text += "; the same steps and checks pass on the baseline"
+    else:
+        text += f"; {baseline.get('reason', 'no baseline')}"
+    return text
+
+
+def healed_steps(run: dict) -> int:
+    """Steps whose recorded locator had to be healed in a baseline run."""
+    return sum(h["outcome"].startswith("healed") for h in run.get("heals", []))
 
 
 def baseline_line(reproduction: dict | None) -> str | None:

@@ -28,7 +28,8 @@ class FlowOutcome(BaseModel):
     flow_id: str
     story_id: str
     criteria: list[int]
-    verdict: str  # pass | fail | agent_error | setup_failed | infra_error | not_checked
+    # pass | suspect | fail | agent_error | setup_failed | infra_error | not_checked
+    verdict: str
     source: str  # compiled | agent
     reason: str = ""
     evidence: dict = Field(default_factory=dict)
@@ -40,6 +41,7 @@ class FlowOutcome(BaseModel):
     cassette_miss: bool = False
     seconds: float = 0.0
     detail: dict = Field(default_factory=dict)  # compiled: heals and test file
+    suspect: list[str] = Field(default_factory=list)  # why a pass became `suspect`
 
 
 class SuiteState(TypedDict, total=False):

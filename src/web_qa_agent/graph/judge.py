@@ -9,7 +9,8 @@ Baseline rules: real_bug needs the failure to reproduce on the target and the sa
 on the baseline (a regression); an HTTP 5xx or a 404 from the app's own link still counts on its
 own. A failure that also fails on the baseline is never real_bug: it is agent_error,
 story_ambiguous or pre_existing. With no baseline the rules are as before, and the report marks
-the label "unverified against baseline".
+the label "unverified against baseline". A real_bug whose baseline pass needed healed locators
+is marked baseline_healed: the comparison rests on a guessed locator, so confidence is lower.
 """
 
 import json
@@ -19,7 +20,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from web_qa_agent.graph.reproduce import baseline_line
+from web_qa_agent.graph.reproduce import baseline_line, healed_steps
 from web_qa_agent.llm import LLMClient, Message
 from web_qa_agent.worker.story import Flow, Story
 
@@ -156,13 +157,21 @@ def baseline_of(reproduction: dict | None) -> str:
     return ((reproduction or {}).get("baseline") or {}).get("result") or "no_baseline"
 
 
+def baseline_healed(label: str, reproduction: dict | None) -> bool:
+    """real_bug whose passes_on_baseline depended on at least one healed locator."""
+    baseline = (reproduction or {}).get("baseline") or {}
+    if label != "real_bug" or baseline.get("result") != "passes_on_baseline":
+        return False
+    return healed_steps(baseline.get("run") or {}) > 0
+
+
 def apply_rules(
     judgement: Judgement, outcome: dict, reproduction: dict | None, evidence: str
 ) -> tuple[str, list[str]]:
     """The final label and the contradictions found. Never upgrades a label."""
     label, problems = judgement.label, []
     baseline = baseline_of(reproduction)
-    passed = outcome["verdict"] == "pass"
+    passed = outcome["verdict"] in ("pass", "suspect")
     if passed and label not in PASS_LABELS:
         problems.append(f"{label} is not a label for a passing run")
     if not passed and label not in FAILURE_LABELS:
@@ -225,5 +234,6 @@ async def judge(
         "reproduction": (reproduction or {}).get("result"),
         "baseline": baseline_of(reproduction),
         "baseline_quote": completion.value.baseline_quote,
+        "baseline_healed": baseline_healed(final, reproduction),
         "model": completion.metrics.model,
     }
