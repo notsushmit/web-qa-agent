@@ -5,8 +5,9 @@
   "S02-F1": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 6,
+   "steps": 4,
    "reproduction": null,
+   "baseline": null,
    "judge": "supported_pass"
   },
   "S02-F2": {
@@ -14,6 +15,7 @@
    "source": "agent",
    "steps": 6,
    "reproduction": null,
+   "baseline": null,
    "judge": "unsupported_pass"
   },
   "S02-F3": {
@@ -21,55 +23,71 @@
    "source": "agent",
    "steps": 2,
    "reproduction": "reproducible",
+   "baseline": "passes_on_baseline",
    "judge": "real_bug"
   },
   "S02-F4": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 4,
+   "steps": 8,
    "reproduction": null,
+   "baseline": null,
    "judge": "supported_pass"
   },
   "S05-F1": {
    "verdict": "fail",
    "source": "agent",
-   "steps": 14,
+   "steps": 4,
    "reproduction": "reproducible",
+   "baseline": "passes_on_baseline",
    "judge": "real_bug"
   },
   "S05-F2": {
-   "verdict": "pass",
+   "verdict": "fail",
    "source": "agent",
-   "steps": 19,
-   "reproduction": null,
-   "judge": "supported_pass"
+   "steps": 6,
+   "reproduction": "reproducible",
+   "baseline": "passes_on_baseline",
+   "judge": "real_bug"
   },
   "S05-F3": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 7,
+   "steps": 6,
    "reproduction": null,
+   "baseline": null,
+   "judge": "supported_pass"
+  },
+  "S05-F4": {
+   "verdict": "pass",
+   "source": "agent",
+   "steps": 5,
+   "reproduction": null,
+   "baseline": null,
    "judge": "supported_pass"
   },
   "S07-F1": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 29,
+   "steps": 11,
    "reproduction": null,
-   "judge": "unsupported_pass"
+   "baseline": null,
+   "judge": "supported_pass"
   },
   "S07-F2": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 25,
+   "steps": 9,
    "reproduction": null,
-   "judge": "supported_pass"
+   "baseline": null,
+   "judge": "unsupported_pass"
   },
   "S07-F3": {
    "verdict": "pass",
    "source": "agent",
-   "steps": 27,
+   "steps": 6,
    "reproduction": null,
+   "baseline": null,
    "judge": "supported_pass"
   }
  }
