@@ -1,0 +1,59 @@
+# One fault of every kind, on the recorded explore suite (make suite-replay's flags and flows).
+# Every fault here must be recovered and the suite must end exactly as recorded, with every LLM
+# call answered from the cassettes. Steps are chosen from the recorded flows (runs replay the same
+# steps): a navigating click for the timeout and the stale page, a link for the detached element.
+seed = 3
+
+[[fault]]
+id = "worker-crash"
+kind = "worker_crash"
+flow = "S02-F1"
+step = 3
+
+[[fault]]
+id = "browser-crash"
+kind = "browser_crash"
+flow = "S07-F3"
+step = 3
+
+[[fault]]
+id = "action-timeout"
+kind = "action_timeout"
+flow = "S02-F4"
+step = 2  # click Search: the results page is held past the action timeout
+
+[[fault]]
+id = "stale-page"
+kind = "stale_response"
+flow = "S02-F4"
+step = 6  # click the Speckled Mug link: answered with the search results page again
+
+[[fault]]
+id = "detached-element"
+kind = "detached_element"
+flow = "S05-F4"
+step = 1  # the Basket link is removed just before the click
+
+[[fault]]
+id = "llm-timeout"
+kind = "llm_timeout"
+role = "worker"
+flow = "S05-F3"
+call = 2
+seconds = 2.0
+
+[[fault]]
+id = "rate-limit-minute"
+kind = "rate_limit_minute"
+role = "worker"
+flow = "S02-F2"
+call = 3
+seconds = 2.0
+
+[[fault]]
+id = "rate-limit-day"
+kind = "rate_limit_day"
+role = "judge"
+flow = "S05-F1"
+call = 1
+entry = "flash-lite-3.5"

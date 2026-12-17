@@ -313,8 +313,8 @@ async def serve_stale_document(page) -> None:
             and request.frame.parent_frame is None
         ):
             state["armed"] = False
-            await page.unroute("**/*", handler)
             await route.fulfill(status=200, content_type="text/html; charset=utf-8", body=stale)
+            await page.unroute("**/*", handler)
             return
         await route.fallback()
 

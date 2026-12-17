@@ -138,6 +138,10 @@ class Worker:
     # Run --------------------------------------------------------------------------------------
 
     def _result(self, verdict: str, reason: str, **extra) -> RunResult:
+        if self.faults:  # a page fault the flow never noticed is not a recovery
+            flow_id = self.flow.id if self.flow else self.story.id
+            for fault in self.faults.unresolved_page_faults(flow_id):
+                self.faults.resolved(fault, False, how="the flow ended without detecting it")
         return RunResult(
             verdict=verdict,
             reason=reason,

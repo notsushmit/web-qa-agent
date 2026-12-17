@@ -1,0 +1,14 @@
+# A worker that crashes on both attempts: the flow must end as infra_error (never judged, never a
+# bug or agent error) and every other flow exactly as recorded.
+seed = 3
+
+[[fault]]
+id = "double-crash"
+kind = "worker_crash"
+flow = "S02-F1"
+step = 2
+times = 2
+
+# The only result meant to change.
+[expect]
+"S02-F1" = "infra_error"

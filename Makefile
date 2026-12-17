@@ -83,6 +83,12 @@ suite-shop:
 suite-replay: suite-shop
 	LLM_MODE=replay uv run web-qa-agent suite $(SUITE_ARGS) --reset --check $(SUITE_EXPECTED)
 
+# The recorded suite replayed clean, then with every fault kind (faults/chaos.toml) and with a
+# worker that crashes twice (faults/double-crash.toml); prints the recovery table. No LLM.
+chaos: suite-shop
+	uv run web-qa-agent chaos --expected $(SUITE_EXPECTED) --spec faults/chaos.toml \
+	  --spec faults/double-crash.toml -- $(SUITE_ARGS)
+
 # The recorded suite, frozen after its 4th finished flow and killed with SIGKILL (exits 137).
 # Each kill uses a new folder (RESUME_DIR, or runs/resume-demo-<time>); its name is kept in
 # runs/resume-demo.last for resume-continue.

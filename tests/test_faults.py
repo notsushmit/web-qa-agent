@@ -124,3 +124,66 @@ def test_a_crashed_attempts_cassette_lookups_are_undone(tmp_path):
         assert ask_all() == first  # the retry gets the same entries, in the same order
     finally:
         current_scope.reset(token)
+
+
+def test_chaos_flags_a_changed_result_and_accepts_a_declared_one(tmp_path):
+    import json
+
+    from web_qa_agent.faults.chaos import analyse, problems_of
+
+    recorded = {"verdict": "pass", "source": "agent", "steps": 4, "reproduction": None}
+    expected = {"flows": {"S02-F1": recorded, "S02-F2": recorded}}
+    run = tmp_path / "run"
+    run.mkdir()
+    crash = {"flow": "S02-F1", "fault": "c", "kind": "worker_crash", "where": "S02-F1 step 2"}
+    events = [
+        {"event": "fault.injected", "t": 1.0, **crash},
+        {
+            "event": "flow.crashed",
+            "t": 1.1,
+            "flow": "S02-F1",
+            "cause": "worker crash",
+            "undone_lookups": 1,
+        },
+        {"event": "fault.injected", "t": 2.0, **crash},
+        {
+            "event": "flow.crashed",
+            "t": 2.1,
+            "flow": "S02-F1",
+            "cause": "worker crash",
+            "undone_lookups": 1,
+        },
+        {"event": "fault.unrecovered", "t": 2.1, **crash},
+        {"event": "llm.call", "t": 3.0, "flow": "S02-F2", "role": "worker", "cache_hit": True},
+    ]
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    infra = {**recorded, "verdict": "infra_error", "steps": 0}
+    summary = {
+        "mode": "explore",
+        "bug_flags": "x",
+        "seconds": 1.0,
+        "results": {"S02-F1": infra, "S02-F2": recorded},
+        "reproductions": {},
+        "judgements": {},
+    }
+    (run / "suite.json").write_text(json.dumps(summary))
+    expected["flows"] = {
+        f: {**v, "baseline": None, "judge": None} for f, v in expected["flows"].items()
+    }
+    clean = {"seconds": 1.0, "llm_calls": 1}
+    body = '[[fault]]\nid = "c"\nkind = "worker_crash"\nflow = "S02-F1"\nstep = 2\ntimes = 2\n'
+    undeclared = tmp_path / "undeclared.toml"
+    undeclared.write_text(body)
+    result = analyse(run, undeclared, expected, clean)
+    row = result["rows"][0]
+    assert (row["injected"], row["unrecovered"], row["retries"], row["replayed_again"]) == (
+        2,
+        1,
+        1,
+        2,
+    )
+    assert row["result"] == "CHANGED" and problems_of(result)
+    declared = tmp_path / "declared.toml"
+    declared.write_text(body + '[expect]\n"S02-F1" = "infra_error"\n')
+    result = analyse(run, declared, expected, clean)
+    assert result["rows"][0]["result"] == "changed as declared" and problems_of(result) == []

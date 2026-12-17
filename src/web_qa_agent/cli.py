@@ -130,6 +130,13 @@ def main(argv: list[str] | None = None) -> int:
     resumed.add_argument("run_dir", type=Path)
     resumed.add_argument("--hits", type=Path, help="the resumed run's WEB_QA_CASSETTE_LOG")
 
+    chaos = commands.add_parser(
+        "chaos", help="replay the suite clean and with each fault spec; print the recovery table"
+    )
+    chaos.add_argument("--expected", type=Path, required=True, help="the recorded conclusions")
+    chaos.add_argument("--spec", type=Path, action="append", required=True)
+    chaos.add_argument("suite_args", nargs=argparse.REMAINDER, help="-- then the suite arguments")
+
     gc = commands.add_parser(
         "cassette-gc",
         help="drop cassette entries a run did not use (run it with WEB_QA_CASSETTE_LOG set)",
@@ -159,6 +166,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"remaining {row['remaining']:5} of {row['rpd']}"
             )
         return 0
+
+    if args.command == "chaos":
+        from web_qa_agent.faults.chaos import main as chaos_main
+
+        suite_args = args.suite_args[1:] if args.suite_args[:1] == ["--"] else args.suite_args
+        return chaos_main(suite_args, args.expected, args.spec)
 
     if args.command == "audit-resume":
         import json
