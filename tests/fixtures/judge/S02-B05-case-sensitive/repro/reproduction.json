@@ -29,5 +29,28 @@
    "message": "AssertionError: Locator expected to contain text 'Baker's Linen Apron'"
   }
  ],
- "script": "repro/test_repro.py"
+ "script": "repro/test_repro.py",
+ "fingerprint_run": {
+  "passed": false,
+  "reached": 9,
+  "app_errors": [],
+  "message": "AssertionError: Locator expected to contain text 'Baker's Linen Apron'"
+ },
+ "baseline": {
+  "result": "passes_on_baseline",
+  "match": "passed",
+  "run": {
+   "passed": true,
+   "reached": 9,
+   "app_errors": [],
+   "message": "",
+   "soft_failures": [
+    {
+     "step": 6,
+     "message": "Locator expected to contain text 'Nothing found for “LINEN”'"
+    }
+   ],
+   "heals": []
+  }
+ }
 }

@@ -1,0 +1,271 @@
+{
+ "story": "S04",
+ "source": "tests/fixtures/judge/S04-C01C05-double-add",
+ "bug_flags": "C01+C05",
+ "weak_test": null,
+ "steps": {
+  "step-01": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Speckled Mug",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 14,
+    "index_in_landmark": 5,
+    "within": {
+     "role": "listitem",
+     "has_text": "Speckled Mug"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
+  },
+  "step-02": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to bag",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to bag",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-03": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to bag",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to bag",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-04": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Kitchen",
+    "exact": true,
+    "within": {
+     "role": "navigation",
+     "name": "Footer"
+    }
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Kitchen",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Kitchen",
+    "landmark": {
+     "role": "navigation",
+     "name": "Footer"
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 9,
+    "index_in_landmark": 0,
+    "within": {
+     "role": "navigation",
+     "name": "Footer"
+    },
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-05": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    }
+   },
+   "weak": [
+    "container picked by text inside it"
+   ],
+   "fingerprint": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Cast Iron Skillet",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 15,
+    "index_in_landmark": 2,
+    "within": {
+     "role": "listitem",
+     "has_text": "Cast Iron Skillet"
+    },
+    "role_only": false,
+    "has_text_container": true
+   }
+  },
+  "step-06": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to bag",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to bag",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-07": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to bag",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to bag",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to bag",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-08": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (4)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Basket (4)",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Basket (4)",
+    "landmark": {
+     "role": "navigation",
+     "name": "Account"
+    },
+    "heading": "",
+    "index_on_page": 7,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-09": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  }
+ }
+}

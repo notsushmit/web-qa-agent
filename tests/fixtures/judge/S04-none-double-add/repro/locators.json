@@ -1,0 +1,220 @@
+{
+ "story": "S04",
+ "source": "tests/fixtures/judge/S04-none-double-add",
+ "bug_flags": "NONE",
+ "weak_test": null,
+ "steps": {
+  "step-01": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Speckled Mug",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Speckled Mug",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 14,
+    "index_in_landmark": 5,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-02": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-03": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Speckled Mug",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-04": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Shop all",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Shop all",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Shop all",
+    "landmark": {
+     "role": "navigation",
+     "name": "Main"
+    },
+    "heading": "",
+    "index_on_page": 3,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-05": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Cast Iron Skillet",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Cast Iron Skillet",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 18,
+    "index_in_landmark": 5,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-06": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Cast Iron Skillet",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-07": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (3)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Basket (3)",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Basket (3)",
+    "landmark": {
+     "role": "navigation",
+     "name": "Account"
+    },
+    "heading": "",
+    "index_on_page": 7,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-08": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  }
+ }
+}

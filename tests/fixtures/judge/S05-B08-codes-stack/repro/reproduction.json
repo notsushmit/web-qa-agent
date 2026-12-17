@@ -29,5 +29,23 @@
    "message": "AssertionError: Locator expected to contain text '−£5.00'"
   }
  ],
- "script": "repro/test_repro.py"
+ "script": "repro/test_repro.py",
+ "fingerprint_run": {
+  "passed": false,
+  "reached": 18,
+  "app_errors": [],
+  "message": "AssertionError: Locator expected to contain text '−£5.00'"
+ },
+ "baseline": {
+  "result": "passes_on_baseline",
+  "match": "passed",
+  "run": {
+   "passed": true,
+   "reached": 18,
+   "app_errors": [],
+   "message": "",
+   "soft_failures": [],
+   "heals": []
+  }
+ }
 }

@@ -17,8 +17,8 @@ from web_qa_agent.heal import Healer
 pytestmark = pytest.mark.compiled
 
 
-def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
-    page.goto(target_url + "/")
+def test_repro(page: Page, target_url: str, h: Healer, reached, go, start_path, soft) -> None:
+    page.goto(target_url + start_path)
     reached(1)
     h.locator(
         "step-01",

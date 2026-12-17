@@ -26,3 +26,29 @@ services:
       timeout: 3s
       retries: 10
       start_period: 5s
+
+  # The same app with no flags: the "baseline build" a failure is compared with. A failure that
+  # also happens here is not caused by the flags under test. Phase 5 replaces it with a build of
+  # the base branch; the agent only knows it as a baseline URL (config/targets.toml).
+  buggy-shop-baseline:
+    build:
+      context: .
+      dockerfile: targets/buggy_shop/Dockerfile
+    image: buggy-shop:dev
+    ports:
+      - "127.0.0.1:8101:8000"
+    environment:
+      BUG_FLAGS: none
+      BUG_SEED: ${BUG_SEED:-0}
+      TEST_HOOKS: "1"
+      SHOP_DATE: ${SHOP_DATE:-}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s

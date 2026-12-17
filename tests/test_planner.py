@@ -47,17 +47,18 @@ GOOD = plan(
     [
         {
             "criteria": [2],
-            "preconditions": ["signed-in shopper", "item in basket"],
-            "instruction": "Check out with email sam@example and nothing else wrong.",
+            "preconditions": ["at_checkout"],
+            "instruction": "Submit sam.example.com, check it is refused, then sam@example, "
+            "with everything else valid each time.",
         },
         {
             "criteria": [1, 4],
-            "preconditions": ["signed-in shopper", "item in basket"],
+            "preconditions": ["signed_in_shopper", "item_in_basket(Speckled Mug)"],
             "instruction": "Submit an empty form, check errors, then typed fields remain.",
         },
         {
             "criteria": [3],
-            "preconditions": ["signed-in shopper", "item in basket"],
+            "preconditions": ["at_checkout"],
             "instruction": "Check out with postcode 12345 and everything else valid.",
         },
     ]
@@ -206,3 +207,53 @@ def test_fast_mode_credits_a_compiled_pass_only_to_flows_it_asserts():
 
     assert label(outcomes["S07-F1"]) == "not checked (fast mode)"
     assert label(outcomes["S07-F2"]) == "pass (compiled)"
+
+
+def test_every_quoted_example_must_be_in_a_flow_for_its_criterion():
+    one_example = json.loads(GOOD)
+    one_example["flows"][0]["instruction"] = "Submit sam.example.com with everything else valid."
+    problems = planner.problems_with(planner.PlanOut(**one_example), S07)
+    assert problems == [
+        'criterion 2 lists "sam@example", but no flow for it says "sam@example" exactly: '
+        "every listed example must be checked"
+    ]
+    split = json.loads(GOOD)
+    split["flows"][0]["instruction"] = "Submit sam.example.com with everything else valid."
+    split["flows"].append(
+        {"criteria": [2], "preconditions": ["at_checkout"], "instruction": "Submit sam@example."}
+    )
+    assert planner.problems_with(planner.PlanOut(**split), S07) == []
+    # values that differ only by case are separate examples and must both be named
+    assert planner.missing_examples('"LINEN" or "linen"', ["search linen twice"]) == ["LINEN"]
+    assert planner.missing_examples('press "add to basket"', ["Press Add to basket"]) == []
+
+
+def test_preconditions_must_use_recipes_when_one_fits():
+    free = json.loads(GOOD)
+    free["flows"][1]["preconditions"] = ["signed-in shopper", "Speckled Mug in the basket"]
+    free["flows"][2]["preconditions"] = ["at_checkout", "item_in_basket", "fly_to_moon"]
+    problems = planner.problems_with(planner.PlanOut(**free), S07)
+    assert problems == [
+        "'signed-in shopper' is what recipe signed_in_shopper does: use the recipe",
+        "'Speckled Mug in the basket' is what recipe item_in_basket(<product>) does: use the "
+        "recipe",
+        "item_in_basket needs an argument: item_in_basket(<product>)",
+        "'fly_to_moon' is not a recipe; known: at_checkout, item_in_basket, signed_in_shopper",
+    ]
+    other = json.loads(GOOD)
+    other["flows"][1]["preconditions"] = ["not signed in", "the basket is empty"]
+    assert planner.problems_with(planner.PlanOut(**other), S07) == []
+
+
+def test_recipe_calls_and_free_text_are_split_and_the_planner_sees_the_recipes():
+    from web_qa_agent import recipes
+
+    calls, free = recipes.split(
+        "buggy_shop", ["signed_in_shopper", "item_in_basket(Speckled Mug, 2)", "a quiet room"]
+    )
+    assert calls == [("signed_in_shopper", None), ("item_in_basket", "Speckled Mug, 2")]
+    assert free == ["a quiet room"]
+    assert recipes.split("juice_shop", ["dismissed_banners"])[0] == [("dismissed_banners", None)]
+    assert recipes.recipes_for("no_such_target") == {}
+    user = planner.messages_for(S07, "A shop.")[1].content
+    assert "- at_checkout:" in user and "- item_in_basket(<product>):" in user

@@ -36,5 +36,25 @@
    "message": "failed on teardown with \"Failed: app error: HTTP 500 from GET /search?q=baker%27s\""
   }
  ],
- "script": "repro/test_repro.py"
+ "script": "repro/test_repro.py",
+ "fingerprint_run": {
+  "passed": false,
+  "reached": 10,
+  "app_errors": [
+   "HTTP 500 from GET /search?q=baker%27s"
+  ],
+  "message": "failed on teardown with \"Failed: app error: HTTP 500 from GET /search?q=baker%27s\""
+ },
+ "baseline": {
+  "result": "passes_on_baseline",
+  "match": "passed",
+  "run": {
+   "passed": true,
+   "reached": 10,
+   "app_errors": [],
+   "message": "",
+   "soft_failures": [],
+   "heals": []
+  }
+ }
 }

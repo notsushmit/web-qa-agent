@@ -10,6 +10,7 @@ from pathlib import Path
 
 from playwright.async_api import Browser, async_playwright
 
+from web_qa_agent import recipes
 from web_qa_agent.browser import Executor, Observer
 from web_qa_agent.llm import LLMClient, build_client, load_config
 from web_qa_agent.llm.config import ROOT
@@ -116,6 +117,12 @@ async def run_in_browser(
         page, target_url, settings.action_timeout_ms, settings.navigation_timeout_ms
     )
     await executor.install_guard(context)
+    calls, _free = recipes.split(story.target, flow.preconditions if flow else [])
+    setup = recipes.SetupResult(True, [])
+    if calls:
+        setup = await recipes.run_recipes(
+            page, story.target, target_url, data, calls, run_dir, context.tracing
+        )
     observer = Observer(
         page,
         config.limits.snapshot_token_budget,
@@ -135,8 +142,12 @@ async def run_in_browser(
         write_step,
         context.tracing,
         flow,
+        setup.state,
+        setup.start_path,
     )
     try:
+        if not setup.ok:
+            return worker.setup_failed(setup.failure)
         return await worker.run()
     finally:
         steps_file.close()

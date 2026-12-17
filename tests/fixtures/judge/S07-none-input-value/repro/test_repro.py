@@ -21,8 +21,10 @@ from web_qa_agent.worker.testdata import TestData
 pytestmark = pytest.mark.compiled
 
 
-def test_repro(page: Page, target_url: str, h: Healer, data: TestData, reached, go) -> None:
-    page.goto(target_url + "/")
+def test_repro(
+    page: Page, target_url: str, h: Healer, data: TestData, reached, go, start_path, soft
+) -> None:
+    page.goto(target_url + start_path)
     reached(2)
     go("/")
     page.wait_for_url(re.compile(r"/$"))
@@ -69,7 +71,12 @@ def test_repro(page: Page, target_url: str, h: Healer, data: TestData, reached, 
 
     # 1. Submitting an empty form points out each missing field and places no order.
     reached(15)
-    expect(page.locator("body")).to_contain_text("Please correct the 3 highlighted fields.")
+    soft(
+        15,
+        lambda: expect(page.locator("body")).to_contain_text(
+            "Please correct the 3 highlighted fields."
+        ),
+    )
 
     reached(16)
     h.locator("step-16", page.get_by_role("textbox", name="Address", exact=True)).fill(
@@ -90,7 +97,12 @@ def test_repro(page: Page, target_url: str, h: Healer, data: TestData, reached, 
 
     # 2. An email address such as "sam.example.com" or "sam@example" is rejected.
     reached(21)
-    expect(page.locator("body")).to_contain_text("Please correct the 1 highlighted field.")
+    soft(
+        21,
+        lambda: expect(page.locator("body")).to_contain_text(
+            "Please correct the 1 highlighted field."
+        ),
+    )
 
     reached(22)
     h.locator("step-22", page.get_by_role("textbox", name="Postcode", exact=True)).fill("12345")
@@ -99,7 +111,7 @@ def test_repro(page: Page, target_url: str, h: Healer, data: TestData, reached, 
 
     # 3. A postcode such as "12345" is rejected.
     reached(24)
-    expect(page.locator("body")).to_contain_text("Enter a valid UK postcode")
+    soft(24, lambda: expect(page.locator("body")).to_contain_text("Enter a valid UK postcode"))
 
     # 4. Whatever I already typed correctly is still filled in after an error.
     reached(25)

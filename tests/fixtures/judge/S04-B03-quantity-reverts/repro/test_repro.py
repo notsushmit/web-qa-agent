@@ -21,8 +21,8 @@ from web_qa_agent.heal import Healer
 pytestmark = pytest.mark.compiled
 
 
-def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
-    page.goto(target_url + "/")
+def test_repro(page: Page, target_url: str, h: Healer, reached, go, start_path, soft) -> None:
+    page.goto(target_url + start_path)
     reached(1)
     h.locator("step-01", page.get_by_role("link", name="Shop all", exact=True)).click()
     page.wait_for_url(re.compile(r"/products$"))
@@ -67,7 +67,7 @@ def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
     # 1. After adding one Speckled Mug and one Cast Iron Skillet, both appear in the basket and
     # the subtotal is £50.00.
     reached(12)
-    expect(page.locator("body")).to_contain_text("£50.00")
+    soft(12, lambda: expect(page.locator("body")).to_contain_text("£50.00"))
 
     reached(13)
     h.locator(
@@ -78,7 +78,7 @@ def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
 
     # 2. Changing the mug quantity to 3 makes its line £36.00 and the subtotal £74.00.
     reached(15)
-    expect(page.locator("body")).to_contain_text("£74.00")
+    soft(15, lambda: expect(page.locator("body")).to_contain_text("£74.00"))
 
     reached(16)
     h.locator("step-16", page.get_by_role("link", name="Shop all", exact=True)).click()

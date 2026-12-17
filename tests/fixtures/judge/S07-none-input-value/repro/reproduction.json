@@ -29,5 +29,23 @@
    "message": "AssertionError: Locator expected to contain text 'Sam Lindqvist'"
   }
  ],
- "script": "repro/test_repro.py"
+ "script": "repro/test_repro.py",
+ "fingerprint_run": {
+  "passed": false,
+  "reached": 25,
+  "app_errors": [],
+  "message": "AssertionError: Locator expected to contain text 'Alex Hartley'"
+ },
+ "baseline": {
+  "result": "fails_on_baseline",
+  "match": "same",
+  "run": {
+   "passed": false,
+   "reached": 25,
+   "app_errors": [],
+   "message": "AssertionError: Locator expected to contain text 'Riley Kowalski'",
+   "soft_failures": [],
+   "heals": []
+  }
+ }
 }

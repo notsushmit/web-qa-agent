@@ -8,6 +8,7 @@ from pathlib import Path
 
 from langgraph.types import Send
 
+from web_qa_agent import recipes
 from web_qa_agent.files import read_finished, write_json
 from web_qa_agent.graph.events import current_flow
 from web_qa_agent.graph.fast import compiled_test, run_compiled_test
@@ -15,11 +16,56 @@ from web_qa_agent.graph.planner import plan_story
 from web_qa_agent.graph.runtime import Runtime
 from web_qa_agent.graph.state import FlowOutcome, StoryRef, SuiteState, WorkerInput
 from web_qa_agent.llm.config import ROOT
-from web_qa_agent.worker.runner import run_in_browser, write_verdict
+from web_qa_agent.worker.runner import VIEWPORT, run_in_browser, write_verdict
 from web_qa_agent.worker.story import Flow, Story, load_story
 from web_qa_agent.worker.testdata import make_test_data
 
 PASSING = ("pass", "healed-pass")
+# Outcomes where the agent never tested the app: never judged, never counted as bugs.
+NOT_JUDGED = ("setup_failed",)
+
+
+def flow_of(state: SuiteState, outcome: dict) -> dict:
+    flows = state["plans"][outcome["story_id"]]["flows"]
+    return next(f for f in flows if f["id"] == outcome["flow_id"])
+
+
+def recipe_setup(runtime: Runtime, target: str, calls: list):
+    """The reproduction's set-up hook: run the flow's recipes in a fresh context of the shared
+    browser and hand the state they leave (cookies, local and session storage) to the script."""
+
+    async def setup(url: str, data, out: Path) -> dict:
+        context = await runtime.browser.new_context(viewport=VIEWPORT, locale="en-GB")
+        try:
+            page = await context.new_page()
+            result = await recipes.run_recipes(page, target, url, data, calls, out)
+            if not result.ok:
+                failure = result.failure
+                return {
+                    "ok": False,
+                    "error": f"{failure['recipe']} failed at '{failure['step']}': "
+                    f"{failure['message']}"[:300],
+                }
+            state = out / "storage.json"
+            await context.storage_state(path=state)
+            entries = await page.evaluate("JSON.stringify(Object.entries(sessionStorage))")
+            origin = await page.evaluate("location.origin")
+            script = ""
+            if entries != "[]":
+                script = (
+                    f"if (location.origin === {json.dumps(origin)}) "
+                    f"for (const [k, v] of {entries}) sessionStorage.setItem(k, v);"
+                )
+            return {
+                "ok": True,
+                "state": state,
+                "session_script": script,
+                "start_path": result.start_path,
+            }
+        finally:
+            await context.close()
+
+    return setup
 
 
 def timed(runtime: Runtime, name: str):
@@ -243,6 +289,9 @@ def build_nodes(runtime: Runtime) -> dict:
                         "flow_id": flow_id,
                         "run_dir": outcome["run_dir"],
                         "target_url": state["target_url"],
+                        "baseline_url": state.get("baseline_url") or None,
+                        "target": state["target"],
+                        "preconditions": flow_of(state, outcome)["preconditions"],
                     },
                 )
             )
@@ -255,13 +304,18 @@ def build_nodes(runtime: Runtime) -> dict:
         try:
             async with runtime.workers:
                 started = time.monotonic()
+                calls, _free = recipes.split(payload["target"], payload["preconditions"])
                 result = await reproduce(
-                    runtime.run_dir / payload["run_dir"], payload["target_url"]
+                    runtime.run_dir / payload["run_dir"],
+                    payload["target_url"],
+                    baseline_url=payload.get("baseline_url"),
+                    setup=recipe_setup(runtime, payload["target"], calls) if calls else None,
                 )
             events.emit(
                 "reproduce.result",
                 result=result["result"],
                 matches=result.get("matches"),
+                baseline=result["baseline"]["result"],
                 seconds=round(time.monotonic() - started, 2),
             )
             return {"reproductions": {payload["flow_id"]: result}}
@@ -280,8 +334,9 @@ def build_nodes(runtime: Runtime) -> dict:
         for flow_id, outcome in sorted(state.get("results", {}).items()):
             if outcome["source"] != "agent" or flow_id in state.get("judgements", {}):
                 continue
-            plan_flows = state["plans"][outcome["story_id"]]["flows"]
-            flow = next(f for f in plan_flows if f["id"] == flow_id)
+            if outcome["verdict"] in NOT_JUDGED:
+                continue
+            flow = flow_of(state, outcome)
             sends.append(
                 Send(
                     "judge",

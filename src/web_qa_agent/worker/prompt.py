@@ -5,6 +5,7 @@ import json
 from web_qa_agent.browser.observe import Observation
 from web_qa_agent.llm.tokens import estimate_tokens
 from web_qa_agent.llm.types import Message
+from web_qa_agent.recipes import split
 from web_qa_agent.worker.story import Flow, Story
 from web_qa_agent.worker.testdata import TestData
 
@@ -86,6 +87,7 @@ def build_messages(
     full_steps: int,
     page_errors: list[str],
     flow: Flow | None = None,
+    start_state: list[str] | None = None,
 ) -> list[Message]:
     numbers = flow.criteria if flow else range(1, len(story.acceptance_criteria) + 1)
     criteria = "\n".join(f"{i}. {story.acceptance_criteria[i - 1]}" for i in numbers)
@@ -101,8 +103,14 @@ def build_messages(
             f"\n\nFLOW {flow.id}: this run checks only part of the story.\n"
             f"{flow.instruction.strip()}"
         )
-        if flow.preconditions:
-            heading += "\nSet up first, using the test data: " + "; ".join(flow.preconditions)
+        if start_state:
+            heading += (
+                "\nStarting state, already set up by a script before your first step (do not "
+                "set it up again):\n" + "\n".join(f"- {line}" for line in start_state)
+            )
+        _calls, free = split(story.target, flow.preconditions)
+        if free:
+            heading += "\nSet up first, using the test data: " + "; ".join(free)
     parts = [
         heading,
         f"Acceptance criteria{' for this flow' if flow else ''}:\n{criteria}",

@@ -34,7 +34,35 @@ def story_for(verdict: dict):
     return load_story(matches[0])
 
 
-async def evaluate(root: Path = FIXTURES, llm=None, entry: str | None = None) -> dict:
+def outage(llm, error: Exception) -> bool:
+    """A failure worth waiting out: the provider was down or slow, and quota is left.
+    Never recorded as a judgement; the case stays not_judged if retries run out."""
+    if llm.mode == "replay" or llm.ledger is None or isinstance(error, CassetteMiss):
+        return False
+    left = any(llm.ledger.remaining(e.name, e.rpd) > 0 for e in llm.config.chain)
+    return left and "invalid output" not in str(error)
+
+
+async def judge_with_retries(llm, args: tuple, retries: int, first_wait: float) -> dict:
+    for attempt in range(retries + 1):
+        try:
+            return await judge(llm, *args)
+        except (LLMAgentError, CassetteMiss) as error:
+            if attempt == retries or not outage(llm, error):
+                raise
+            pause = min(first_wait * 2**attempt, 600.0)
+            print(f"  outage ({str(error)[:120]}); retrying in {pause:.0f}s", flush=True)
+            await asyncio.sleep(pause)
+    raise AssertionError("unreachable")
+
+
+async def evaluate(
+    root: Path = FIXTURES,
+    llm=None,
+    entry: str | None = None,
+    retries: int = 0,
+    first_wait: float = 60.0,
+) -> dict:
     name = f"fixtures-{entry}.json" if entry else "fixtures.json"
     # fresh=False: a retried evaluation reuses the cases it already recorded.
     llm = llm or build_client(
@@ -47,7 +75,9 @@ async def evaluate(root: Path = FIXTURES, llm=None, entry: str | None = None) ->
         flow = Flow(**verdict["flow"]) if verdict.get("flow") else None
         reproduction = read_finished(case / "repro" / "reproduction.json", ("result",))
         try:
-            result = await judge(llm, story_for(verdict), flow, case, verdict, reproduction)
+            result = await judge_with_retries(
+                llm, (story_for(verdict), flow, case, verdict, reproduction), retries, first_wait
+            )
         except (LLMAgentError, CassetteMiss) as error:
             result = {
                 "label": "not_judged",
@@ -74,12 +104,50 @@ async def evaluate(root: Path = FIXTURES, llm=None, entry: str | None = None) ->
     }
 
 
+def add_baselines(baseline_url: str, target_url: str, flags: str, again: bool = False) -> int:
+    """For each failed fixture recorded with `flags`: rebuild its reproduction script, run it
+    once on the target (running with those flags) to record locator fingerprints, then once on
+    the baseline, and store the baseline result in reproduction.json. No model calls. The
+    target's three reproduction runs are kept as they were recorded."""
+    from web_qa_agent.files import write_json
+    from web_qa_agent.graph.reproduce import baseline_check, baseline_line, build_script, run_once
+
+    wanted = flags.upper().replace(",", "+")
+
+    async def one(case: Path) -> dict:
+        path = case / "repro" / "reproduction.json"
+        saved = read_finished(path, ("result",))
+        if "baseline" in saved and not again:
+            return saved
+        script, point = build_script(case)
+        if point != saved.get("point"):
+            raise SystemExit(f"{case.name}: rebuilt failure point {point} != {saved.get('point')}")
+        saved["script"] = script.relative_to(case).as_posix()
+        record = await run_once(script, target_url, "record", heal="record")
+        saved["fingerprint_run"] = record
+        saved["baseline"] = await baseline_check(case, saved, baseline_url)
+        write_json(path, saved)
+        return saved
+
+    for case in cases():
+        verdict = json.loads((case / "verdict.json").read_text())
+        if verdict["verdict"] == "pass" or verdict["bug_flags"].upper() != wanted:
+            continue
+        if read_finished(case / "repro" / "reproduction.json", ("result",)) is None:
+            print(f"{case.name:30} no reproduction")
+            continue
+        saved = asyncio.run(one(case))
+        print(f"{case.name:30} {saved['result']:13} {baseline_line(saved) or saved['baseline']}")
+    return 0
+
+
 def confusion(rows: list[dict]) -> str:
     labels = [
         "real_bug",
         "flaky",
         "agent_error",
         "story_ambiguous",
+        "pre_existing",
         "supported_pass",
         "unsupported_pass",
         "unconfirmed",
@@ -96,8 +164,8 @@ def confusion(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def main(entry: str | None = None) -> int:
-    report = asyncio.run(evaluate(entry=entry))
+def main(entry: str | None = None, retries: int = 0) -> int:
+    report = asyncio.run(evaluate(entry=entry, retries=retries))
     out = ROOT / "runs" / "judge-eval"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{entry or 'chain'}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))

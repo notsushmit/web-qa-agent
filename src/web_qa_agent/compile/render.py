@@ -57,9 +57,12 @@ def overrides(story_id: str) -> dict:
 
 
 class Renderer:
-    def __init__(self, source: RunSource, repro: bool = False):
+    def __init__(self, source: RunSource, repro: bool = False, point_step: int | None = None):
         self.source = source
         self.repro = repro  # throwaway reproduction script: marks each step it reaches
+        # In a reproduction, checks before the failing one go through soft(): fatal on the
+        # target, recorded but not fatal on the baseline (see graph.reproduce).
+        self.point_step = point_step
         self.notes = {} if repro else overrides(source.story.id)
         self.data = make_test_data(source.data_key or source.story.id, source.seed)
         self.criteria = source.story.acceptance_criteria
@@ -147,6 +150,11 @@ class Renderer:
                 lines.append(f"{target}.set_checked({action.get('checked', True)})")
             elif kind == "press":
                 lines.append(f"{target}.press({py_str(action['key'])})")
+        if self.repro and kind.startswith("expect") and step.index != self.point_step:
+            lines = [
+                f"soft({step.index}, lambda: {lines[-1]})" if i == len(lines) - 1 else x
+                for i, x in enumerate(lines)
+            ]
         if not kind.startswith("expect") and step.path_after != step.path_before:
             lines.append(f"page.wait_for_url({url_regex(step.path_after, anchor=True)})")
         return lines
@@ -174,7 +182,10 @@ class Renderer:
         if log:
             header += ["", "Clean-up applied when compiling:"] + [f"- {line}" for line in log]
         header.append('"""')
-        body: list[str] = ['page.goto(target_url + "/")']
+        # A reproduction starts where the flow's precondition recipes left the agent.
+        body: list[str] = [
+            "page.goto(target_url + start_path)" if self.repro else 'page.goto(target_url + "/")'
+        ]
         last_criterion = None
         for step in steps:
             criterion = step.action.get("criterion")
@@ -192,7 +203,7 @@ class Renderer:
             ["data: TestData"] if uses_data else []
         )
         if self.repro:
-            params += ["reached", "go"]
+            params += ["reached", "go", "start_path", "soft"]
         imports = (["import re", ""] if uses_re else []) + [
             "import pytest",
             "from playwright.sync_api import Page, expect",

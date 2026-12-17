@@ -6,6 +6,7 @@ The verdict is decided here from evidence, never by the model:
   navigation the agent did not type itself, or an uncaught page error that a clean first load
   of the same page does not also produce
 - agent_error: out of steps, stuck on locators, invalid model output, or no model available
+- setup_failed: a precondition recipe failed before the agent started (never judged)
 """
 
 import contextlib
@@ -60,11 +61,15 @@ class Worker:
         on_step=None,
         tracing=None,
         flow=None,
+        start_state: list[str] | None = None,
+        start_path: str = "/",
     ):
         self.story, self.page, self.executor, self.observer = story, page, executor, observer
         self.target_url, self.origin = target_url, origin(target_url)
         self.llm, self.settings, self.data = llm, settings, data
         self.flow = flow
+        # Set up by precondition recipes before the agent starts; told to the agent.
+        self.start_state, self.start_path = start_state or [], start_path
         # The criteria this run must check: a flow's subset, or the whole story.
         self.wanted = (
             list(flow.criteria) if flow else list(range(1, len(story.acceptance_criteria) + 1))
@@ -104,6 +109,7 @@ class Worker:
                 full,
                 [],
                 self.flow,
+                self.start_state,
             )
             tokens = prompt_tokens(messages)
             if tokens <= self.max_prompt_tokens:
@@ -122,7 +128,7 @@ class Worker:
             verdict=verdict,
             reason=reason,
             story=self.story.id,
-            start_path="/",
+            start_path=self.start_path,
             steps=self.steps,
             criteria=self.criteria,
             llm=summarize(self.calls),
@@ -174,8 +180,19 @@ class Worker:
         """Template over the test data the value came from, e.g. "{email}" or "Hi {first_name}"."""
         return value_template(action.value, self.data) if action.value is not None else None
 
+    def setup_failed(self, failure: dict) -> RunResult:
+        """A precondition recipe failed: no agent step ran, nothing is judged."""
+        evidence = {"url": self.path(self.page.url), **failure}
+        evidence["message"] = self._scrub(failure["message"])
+        return self._result(
+            "setup_failed",
+            f"precondition {failure['recipe']} failed at '{failure['step']}'",
+            evidence=evidence,
+        )
+
     async def run(self) -> RunResult:
-        await self.page.goto(self.target_url)
+        start = self.target_url if self.start_path == "/" else self.target_url.rstrip("/")
+        await self.page.goto(start + ("" if self.start_path == "/" else self.start_path))
         problems = early_done = 0
         for number in range(1, self.settings.max_steps + 1):
             observation = await self.observer.observe()

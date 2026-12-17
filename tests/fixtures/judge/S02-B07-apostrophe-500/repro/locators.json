@@ -1,0 +1,258 @@
+{
+ "story": "S02",
+ "source": "tests/fixtures/judge/S02-B07-apostrophe-500",
+ "bug_flags": "B07",
+ "weak_test": null,
+ "steps": {
+  "step-01": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-02": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-03": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-04": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-05": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-06": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-07": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-08": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-09": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-10": {
+   "kind": "press",
+   "assertion": false,
+   "locator": {
+    "role": "searchbox",
+    "name": "Search products",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "searchbox",
+    "name": "Search products",
+    "tag": "input",
+    "label": "Search products",
+    "placeholder": "Search",
+    "text": "",
+    "landmark": {
+     "role": "search",
+     "name": ""
+    },
+    "heading": "",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  }
+ }
+}

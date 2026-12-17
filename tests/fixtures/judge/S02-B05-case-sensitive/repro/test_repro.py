@@ -17,8 +17,8 @@ from web_qa_agent.heal import Healer
 pytestmark = pytest.mark.compiled
 
 
-def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
-    page.goto(target_url + "/")
+def test_repro(page: Page, target_url: str, h: Healer, reached, go, start_path, soft) -> None:
+    page.goto(target_url + start_path)
     reached(1)
     h.locator("step-01", page.get_by_role("searchbox", name="Search products", exact=True)).fill(
         "mug"
@@ -29,7 +29,7 @@ def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
 
     # 1. Searching for "mug" lists the Speckled Mug.
     reached(3)
-    expect(page.locator("body")).to_contain_text("Speckled Mug")
+    soft(3, lambda: expect(page.locator("body")).to_contain_text("Speckled Mug"))
 
     reached(4)
     h.locator("step-04", page.get_by_role("searchbox", name="Search products", exact=True)).fill(
@@ -41,7 +41,7 @@ def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
 
     # 2. Searching for "LINEN" or "linen" gives the same results.
     reached(6)
-    expect(page.locator("body")).to_contain_text("Nothing found for “LINEN”")
+    soft(6, lambda: expect(page.locator("body")).to_contain_text("Nothing found for “LINEN”"))
 
     reached(7)
     h.locator("step-07", page.get_by_role("searchbox", name="Search products", exact=True)).fill(

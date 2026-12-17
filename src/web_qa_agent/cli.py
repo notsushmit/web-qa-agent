@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-EXIT = {"pass": 0, "fail": 1, "agent_error": 2}
+EXIT = {"pass": 0, "fail": 1, "agent_error": 2, "setup_failed": 3}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,6 +71,11 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
     suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
     suite.add_argument(
+        "--baseline",
+        help="URL of a build without the change under test, or 'none' "
+        "(default: the target's baseline_url in config/targets.toml)",
+    )
+    suite.add_argument(
         "--save-expected",
         type=Path,
         help="write what this run concluded (verdicts, reproductions, judge)",
@@ -81,6 +86,25 @@ def main(argv: list[str] | None = None) -> int:
 
     judge_eval = commands.add_parser("judge-eval", help="judge accuracy on tests/fixtures/judge")
     judge_eval.add_argument("--entry", help="only this judge chain entry, e.g. flash-3.8")
+    judge_eval.add_argument(
+        "--retries",
+        type=int,
+        default=0,
+        help="per case, wait out this many outages (503, timeout) with backoff while quota is left",
+    )
+
+    fixture_baselines = commands.add_parser(
+        "baseline-fixtures",
+        help="replay each failed judge fixture once on a baseline build (no LLM)",
+    )
+    fixture_baselines.add_argument("--baseline", default="http://localhost:8101")
+    fixture_baselines.add_argument(
+        "--target", default="http://localhost:8100", help="running with --flags (fingerprints)"
+    )
+    fixture_baselines.add_argument("--flags", required=True, help="the target's bug flags")
+    fixture_baselines.add_argument(
+        "--again", action="store_true", help="replace baselines already recorded"
+    )
 
     audit = commands.add_parser(
         "audit-compiled", help="judge each compiled test's source run; store it in sidecars"
@@ -134,11 +158,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "suite":
         from web_qa_agent.graph.suite import run_suite
         from web_qa_agent.worker.runner import reset_target
+        from web_qa_agent.worker.settings import target_settings
 
-        if args.reset and not reset_target(args.target):
-            print("reset failed: start the target with TEST_HOOKS=1", file=sys.stderr)
-            return 2
+        baseline = args.baseline
+        if baseline is None:
+            baseline = target_settings(Path(args.stories).name).get("baseline_url", "")
+        baseline = "" if baseline.lower() == "none" else baseline
+        for url in filter(None, (args.target, baseline) if args.reset else ()):
+            if not reset_target(url):
+                print(f"reset failed for {url}: start it with TEST_HOOKS=1", file=sys.stderr)
+                return 2
         print(f"LLM mode: {os.environ.get('LLM_MODE', 'replay')}")
+        print(f"baseline: {baseline or 'none'}")
         summary, run_dir = asyncio.run(
             run_suite(
                 args.target,
@@ -149,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.seed,
                 args.only,
                 args.resume,
+                baseline_url=baseline,
             )
         )
         print(f"run dir: {run_dir}")
@@ -173,7 +205,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "judge-eval":
         from web_qa_agent.graph.judge_eval import main as judge_eval
 
-        return judge_eval(args.entry)
+        return judge_eval(args.entry, args.retries)
+
+    if args.command == "baseline-fixtures":
+        from web_qa_agent.graph.judge_eval import add_baselines
+
+        return add_baselines(args.baseline, args.target, args.flags, args.again)
 
     if args.command == "audit-compiled":
         from web_qa_agent.graph.audit import main as audit_compiled

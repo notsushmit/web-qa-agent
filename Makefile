@@ -15,7 +15,7 @@ fmt:
 test:
 	uv run pytest
 
-# browser and worker tests with scripted actions; needs `make up` (BUG_FLAGS=none)
+# browser and worker tests with scripted actions; needs `TEST_HOOKS=1 make up` (BUG_FLAGS=none)
 e2e:
 	uv run pytest tests/e2e -m e2e
 
@@ -72,7 +72,8 @@ heal-eval:
 # the recorded suite (Task 6 flags) replayed with three workers and no LLM; must conclude the same
 SUITE_FLAGS ?= B01,B02,B05,B07,B08
 suite-replay:
-	BUG_FLAGS=$(SUITE_FLAGS) TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d buggy-shop
+	BUG_FLAGS=$(SUITE_FLAGS) TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d \
+	  buggy-shop buggy-shop-baseline
 	LLM_MODE=replay uv run web-qa-agent suite --target http://localhost:8100 \
 	  --stories stories/buggy_shop --only S02,S05,S07 --mode explore --workers 3 \
 	  --bug-flags $(SUITE_FLAGS) --reset \

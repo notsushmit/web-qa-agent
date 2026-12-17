@@ -5,11 +5,28 @@ throwaway script in the flow's folder and run three times, each in a fresh brows
 
   same failure 3/3 -> reproducible     same failure 1-2/3 -> intermittent
   passes 3/3       -> not reproduced   cannot reach the failure point -> unreplayable
+
+Then, if the target has a baseline (a build without the change under test), the same script
+runs once there with fresh state:
+
+  passes_on_baseline -> the failing check passes there: the failure is new (a regression)
+  fails_on_baseline  -> the same check fails the same way there: not caused by the change
+  no_baseline        -> nothing to compare with: no baseline URL, nothing to replay, or the
+                        steps could not reach the failing check on the baseline
+
+Two differences from the target runs keep the comparison about the failing check: locators heal
+(HEAL=on, no LLM, from fingerprints recorded in target run 1), because labels and counts may
+differ on the baseline; and checks before the failing one are recorded but not fatal, because
+an agent sometimes asserts the very behaviour that is wrong ("Nothing found for LINEN").
+
+A flow that started from precondition recipes gets the same recipes before every run, in a
+fresh context with a fresh user; the browser state they leave is handed to the script.
 """
 
 import asyncio
 import json
 import os
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -20,8 +37,10 @@ from web_qa_agent.compile.render import Renderer
 from web_qa_agent.compile.source import load_source
 from web_qa_agent.files import read_finished, write_json
 from web_qa_agent.llm.config import ROOT
+from web_qa_agent.worker.testdata import fresh_test_data
 
 RUNS = 3
+BASELINE_RESULTS = ("passes_on_baseline", "fails_on_baseline", "no_baseline")
 CONFTEST = '''"""Fixtures for throwaway reproduction scripts (web_qa_agent.graph.reproduce)."""
 
 import json
@@ -32,7 +51,7 @@ import pytest
 
 from web_qa_agent.heal import Healer
 from web_qa_agent.heal.guard import forbid_llm_calls
-from web_qa_agent.worker.testdata import fresh_test_data
+from web_qa_agent.worker.testdata import TestData, fresh_test_data
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -53,17 +72,63 @@ def target_url():
 
 @pytest.fixture
 def data():
-    return fresh_test_data()
+    given = os.environ.get("REPRO_DATA")
+    return TestData(**json.loads(given)) if given else fresh_test_data()
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    """Start from the browser state the precondition recipes left, if there were any."""
+    state = os.environ.get("REPRO_STATE")
+    return {**browser_context_args, "storage_state": state} if state else browser_context_args
+
+
+@pytest.fixture
+def context(context):
+    script = os.environ.get("REPRO_SESSION_SCRIPT")
+    if script:
+        context.add_init_script(script)
+    yield context
+
+
+@pytest.fixture
+def start_path():
+    return os.environ.get("REPRO_START", "/")
 
 
 @pytest.fixture
 def h(page):
-    return Healer(page, Path("no-sidecar.json"))  # HEAL=off: plain Playwright
+    """HEAL=off on the target (plain Playwright), record in run 1, on for the baseline."""
+    run_dir = Path(os.environ["REPRO_PROGRESS"]).parent
+    healer = Healer(page, Path(os.environ.get("REPRO_SIDECAR", "no-sidecar.json")), run_dir)
+    yield healer
+    if healer.mode == "record":
+        healer.finish(failed=False)  # the run is meant to fail; keep its fingerprints
+    elif healer.heals:
+        healer.finish(failed=True)
+
+
+@pytest.fixture
+def soft(progress):
+    """A check before the failing one: fatal, unless REPRO_SOFT_CHECKS=1 (the baseline run)."""
+    lenient = os.environ.get("REPRO_SOFT_CHECKS") == "1"
+
+    def check(step, run):
+        if not lenient:
+            return run()
+        try:
+            run()
+        except AssertionError as error:
+            first = (str(error).splitlines() or [""])[0][:200]
+            progress["soft_failures"].append({"step": step, "message": first})
+            progress["save"]()
+
+    return check
 
 
 @pytest.fixture
 def progress(page, target_url):
-    state = {"reached": 0, "app_errors": [], "typed": set()}
+    state = {"reached": 0, "app_errors": [], "typed": set(), "soft_failures": []}
     path = Path(os.environ["REPRO_PROGRESS"])
 
     def save():
@@ -136,21 +201,50 @@ def build_script(flow_dir: Path) -> tuple[Path, dict]:
     out.mkdir(exist_ok=True)
     (out / "conftest.py").write_text(CONFTEST)
     script = out / "test_repro.py"
-    script.write_text(Renderer(source, repro=True).render(cleaned.steps, cleaned.log, {}))
+    renderer = Renderer(source, repro=True, point_step=point["step"])
+    script.write_text(renderer.render(cleaned.steps, cleaned.log, {}))
     _format(script)
+    write_json(out / "locators.json", renderer.sidecar_json())  # fingerprints come in run 1
     return script, point
 
 
-async def run_once(script: Path, target_url: str, attempt: int) -> dict:
-    out = script.parent / f"run-{attempt}"
-    out.mkdir(exist_ok=True)
+async def run_once(
+    script: Path, target_url: str, attempt: int | str, setup=None, heal: str = "off"
+) -> dict:
+    """One run of the script in a fresh browser. `setup(url, data, out)` runs the flow's
+    precondition recipes first and returns the state to start from (see graph.nodes).
+    heal: off (target), record (target run 1: fingerprints), on (baseline, soft checks)."""
+    (script.parent / "conftest.py").write_text(CONFTEST)  # untracked in fixtures; keep current
+    out = script.parent / (f"run-{attempt}" if isinstance(attempt, int) else attempt)
+    if out.exists():
+        shutil.rmtree(out)  # left by an interrupted run: start this attempt cleanly
+    out.mkdir()
     progress, junit = out / "progress.json", out / "junit.xml"
     env = os.environ | {
         "TARGET_URL": target_url,
-        "HEAL": "off",
+        "HEAL": heal,
         "HEAL_LLM": "off",
         "REPRO_PROGRESS": str(progress),
+        "REPRO_SIDECAR": str(script.parent / "locators.json"),
+        "REPRO_SOFT_CHECKS": "1" if heal == "on" else "0",
     }
+    if setup is not None:
+        data = fresh_test_data()
+        prepared = await setup(target_url, data, out)
+        if not prepared["ok"]:
+            return {
+                "passed": False,
+                "reached": 0,
+                "app_errors": [],
+                "message": "",
+                "setup_failed": prepared["error"],
+            }
+        env |= {
+            "REPRO_DATA": json.dumps(data.as_dict()),
+            "REPRO_STATE": str(prepared["state"]),
+            "REPRO_SESSION_SCRIPT": prepared.get("session_script", ""),
+            "REPRO_START": prepared.get("start_path", "/"),
+        }
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
@@ -173,6 +267,7 @@ async def run_once(script: Path, target_url: str, attempt: int) -> dict:
     )
     await process.wait()
     state = read_finished(progress) or {"reached": 0, "app_errors": []}
+    heals = read_finished(out / "heals.json", ("heals",))
     message = ""
     if junit.exists():
         for case in ET.parse(junit).getroot().iter("testcase"):
@@ -181,16 +276,27 @@ async def run_once(script: Path, target_url: str, attempt: int) -> dict:
             )
             if failure is not None:
                 message = (failure.get("message") or "").splitlines()[0][:300]
-    return {
+    run = {
         "passed": process.returncode == 0,
         "reached": state["reached"],
         "app_errors": state["app_errors"],
         "message": message,
     }
+    if heal == "on":
+        run["soft_failures"] = state.get("soft_failures", [])
+        run["heals"] = [
+            {"step": h["step"], "outcome": h["outcome"]} for h in (heals or {}).get("heals", [])
+        ]
+    if message.startswith("failed on setup"):  # the harness, not the app: never a failure
+        run["setup_failed"] = f"pytest setup: {message}"
+    return run
 
 
 def same_failure(run: dict, point: dict) -> str:
-    """'same', 'passed' or 'diverged' (failed somewhere else, before the recorded failure)."""
+    """'same', 'passed', 'diverged' (failed somewhere else, before the recorded failure) or
+    'setup_failed' (a precondition recipe failed, so the steps never ran)."""
+    if run.get("setup_failed"):
+        return "setup_failed"
     if run["passed"]:
         return "passed"
     if point["kind"] == "app_error":
@@ -209,27 +315,90 @@ def classify(matches: list[str]) -> str:
     return "intermittent"
 
 
-async def reproduce(flow_dir: Path, target_url: str, runs: int = RUNS) -> dict:
-    saved = read_finished(flow_dir / "repro" / "reproduction.json", ("result",))
-    if saved is not None:
+async def reproduce(
+    flow_dir: Path,
+    target_url: str,
+    runs: int = RUNS,
+    baseline_url: str | None = None,
+    setup=None,
+) -> dict:
+    """Replay a failed flow on the target, then once on the baseline. Finished parts are read
+    back from reproduction.json, so a resumed suite does not repeat them."""
+    path = flow_dir / "repro" / "reproduction.json"
+    saved = read_finished(path, ("result",))
+    if saved is not None and "baseline" in saved:
         return saved
-    try:
-        script, point = build_script(flow_dir)
-    except Unreplayable as reason:
-        result = {"result": "unreplayable", "reason": str(reason), "runs": []}
-        write_json(flow_dir / "repro" / "reproduction.json", result)
-        return result
-    attempts = [await run_once(script, target_url, n) for n in range(1, runs + 1)]
-    matches = [same_failure(run, point) for run in attempts]
-    result = {
-        "result": classify(matches),
-        "point": point,
-        "matches": matches,
-        "runs": attempts,
-        "script": script.relative_to(flow_dir).as_posix(),
-    }
-    write_json(flow_dir / "repro" / "reproduction.json", result)
-    return result
+    if saved is None:
+        try:
+            script, point = build_script(flow_dir)
+        except Unreplayable as reason:
+            result = {
+                "result": "unreplayable",
+                "reason": str(reason),
+                "runs": [],
+                "baseline": {"result": "no_baseline", "reason": "nothing to replay"},
+            }
+            write_json(path, result)
+            return result
+        attempts = [
+            await run_once(script, target_url, n, setup, "record" if n == 1 else "off")
+            for n in range(1, runs + 1)
+        ]
+        matches = [same_failure(run, point) for run in attempts]
+        saved = {
+            "result": classify(matches),
+            "point": point,
+            "matches": matches,
+            "runs": attempts,
+            "script": script.relative_to(flow_dir).as_posix(),
+        }
+        write_json(path, saved)  # the target runs are done even if the baseline is interrupted
+    saved["baseline"] = await baseline_check(flow_dir, saved, baseline_url, setup)
+    write_json(path, saved)
+    return saved
+
+
+async def baseline_check(flow_dir: Path, saved: dict, baseline_url: str | None, setup=None):
+    if not baseline_url:
+        return {"result": "no_baseline", "reason": "the target declares no baseline"}
+    if not saved.get("script"):
+        return {"result": "no_baseline", "reason": "nothing to replay"}
+    run = await run_once(flow_dir / saved["script"], baseline_url, "baseline", setup, "on")
+    match = same_failure(run, saved["point"])
+    result = {"passed": "passes_on_baseline", "same": "fails_on_baseline"}.get(match)
+    if result is None:
+        why = run.get("setup_failed") or run.get("message") or "; ".join(run["app_errors"])
+        return {
+            "result": "no_baseline",
+            "reason": f"could not reach the failing check on the baseline: {why}"[:300],
+            "match": match,
+            "run": run,
+        }
+    return {"result": result, "match": match, "run": run}
+
+
+def baseline_line(reproduction: dict | None) -> str | None:
+    """How the baseline check reads in the judge's evidence and the report; None if there is
+    nothing to compare with."""
+    baseline = (reproduction or {}).get("baseline") or {}
+    result = baseline.get("result")
+    if result in (None, "no_baseline"):
+        return None
+    run = baseline.get("run") or {}
+    if result == "passes_on_baseline":
+        detail = "the failing check passed there, so the failure is new"
+    else:
+        detail = f"the failing check, step {run.get('reached')}, failed the same way there"
+        if run.get("message"):
+            detail += f": {run['message']}"
+        if run.get("app_errors"):
+            detail += f"; app errors: {'; '.join(run['app_errors'])[:200]}"
+    differ = [f"step {f['step']} ({f['message']})" for f in run.get("soft_failures", [])]
+    if differ:
+        detail += "; earlier checks that failed there but passed on the target: " + "; ".join(
+            differ
+        )
+    return f"Baseline result: {result} ({detail})"
 
 
 def summary_line(result: dict) -> str:

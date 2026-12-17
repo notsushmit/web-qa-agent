@@ -14,6 +14,9 @@ def conclusions(summary: dict) -> dict:
             "source": outcome["source"] if outcome else None,
             "steps": outcome["steps"] if outcome else 0,
             "reproduction": (summary["reproductions"].get(flow_id) or {}).get("result"),
+            "baseline": ((summary["reproductions"].get(flow_id) or {}).get("baseline") or {}).get(
+                "result"
+            ),
             "judge": (summary["judgements"].get(flow_id) or {}).get("label"),
         }
     return {"mode": summary["mode"], "bug_flags": summary["bug_flags"], "flows": flows}

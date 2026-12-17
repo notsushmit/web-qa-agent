@@ -32,7 +32,7 @@ PLAN = {
         {
             "criteria": [1, 2, 3],
             "preconditions": [],
-            "instruction": "Search for mug, LINEN and baker's and check the results each time.",
+            "instruction": "Search for mug, LINEN, linen and baker's; check each result.",
         },
         {
             "criteria": [4, 5],
@@ -235,7 +235,10 @@ def test_judge_labels_are_held_to_the_reproduction(isolated):
     assert "intermittent" in judged["S02-F1"]["overrides"][0]
     assert judged["S02-F2"]["label"] == "supported_pass"
     events = read_events(run_dir / "events.jsonl")
-    assert [e["flow"] for e in events if e["event"] == "judge.override"] == ["S02-F1"]
+    assert {e["flow"] for e in events if e["event"] == "judge.override"} == {"S02-F1"}
+    # the baseline (the same app here) fails the same way, and the judge did not quote it
+    assert summary["reproductions"]["S02-F1"]["baseline"]["result"] == "fails_on_baseline"
+    assert judged["S02-F1"]["overrides"][1] == "the baseline result is not quoted from the evidence"
     assert {e["flow"] for e in events if e["event"] == "judge.decision"} == {"S02-F1", "S02-F2"}
     assert (run_dir / "flows/S02-F1/judgement.json").exists()
     assert "| unconfirmed |" in (run_dir / "report.md").read_text()

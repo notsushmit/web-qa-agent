@@ -28,7 +28,7 @@ class FlowOutcome(BaseModel):
     flow_id: str
     story_id: str
     criteria: list[int]
-    verdict: str  # pass | fail | agent_error
+    verdict: str  # pass | fail | agent_error | setup_failed | not_checked
     source: str  # compiled | agent
     reason: str = ""
     evidence: dict = Field(default_factory=dict)
@@ -46,6 +46,7 @@ class SuiteState(TypedDict, total=False):
     suite_id: str
     run_dir: str
     target_url: str
+    baseline_url: str  # a build without the change under test; "" if the target has none
     target: str
     stories_dir: str
     mode: str  # fast | explore | both

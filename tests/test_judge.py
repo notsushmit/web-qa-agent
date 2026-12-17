@@ -90,6 +90,7 @@ def test_judge_eval_scores_a_scripted_judge(tmp_path):
 
     from fakes import FakeClock, ScriptedProvider
 
+    from web_qa_agent.files import read_finished
     from web_qa_agent.graph.judge_eval import cases, evaluate
     from web_qa_agent.llm.cassette import Cassette
     from web_qa_agent.llm.client import LLMClient
@@ -102,11 +103,14 @@ def test_judge_eval_scores_a_scripted_judge(tmp_path):
         expected = json.loads((case / "label.json").read_text())["expected"]
         quote = json.loads((case / "verdict.json").read_text())["verdict"]
         unsupported = [1] if expected == "unsupported_pass" else []
+        repro = read_finished(case / "repro" / "reproduction.json") or {}
+        baseline = (repro.get("baseline") or {}).get("result", "")
         replies.append(
             json.dumps(
                 {
                     "label": expected,
                     "quote": f"Result: {quote}",
+                    "baseline_quote": f"Baseline result: {baseline}" if baseline else "",
                     "unsupported_criteria": unsupported,
                 }
             )
@@ -145,3 +149,108 @@ def test_fast_mode_credits_only_criteria_the_audit_supports(tmp_path):
     sidecar["audit"] = {"label": "unconfirmed", "unsupported_criteria": []}
     (tmp_path / "S02.locators.json").write_text(json.dumps(sidecar))
     assert asserted_criteria(test) == set()
+
+
+PASSES = {"result": "reproducible", "baseline": {"result": "passes_on_baseline", "run": {}}}
+FAILS = {
+    "result": "reproducible",
+    "baseline": {"result": "fails_on_baseline", "match": "same", "run": {"reached": 3}},
+}
+NONE = {"result": "reproducible", "baseline": {"result": "no_baseline"}}
+
+
+def with_baseline(label, base, quote="expect_text text='Nothing found'"):
+    return Judgement(label=label, quote=quote, baseline_quote=f"Baseline result: {base}")
+
+
+def evidence_with(reproduction):
+    from web_qa_agent.graph.reproduce import baseline_line
+
+    return EVIDENCE + "\n" + (baseline_line(reproduction) or "")
+
+
+def test_real_bug_needs_the_steps_to_pass_on_the_baseline():
+    ok = apply_rules(
+        with_baseline("real_bug", "passes_on_baseline"), FAIL, PASSES, evidence_with(PASSES)
+    )
+    assert ok == ("real_bug", [])
+    label, problems = apply_rules(
+        with_baseline("real_bug", "fails_on_baseline"), FAIL, FAILS, evidence_with(FAILS)
+    )
+    assert label == "unconfirmed" and "baseline too" in problems[0]
+    # an app error counts on its own, but never when the baseline fails the same way
+    assert (
+        apply_rules(
+            with_baseline("real_bug", "passes_on_baseline"),
+            APP_ERROR,
+            {**PASSES, "result": "unreplayable"},
+            evidence_with(PASSES),
+        )[0]
+        == "real_bug"
+    )
+    assert (
+        apply_rules(
+            with_baseline("real_bug", "fails_on_baseline"), APP_ERROR, FAILS, evidence_with(FAILS)
+        )[0]
+        == "unconfirmed"
+    )
+    # no baseline: the rules are as before
+    assert apply_rules(judged("real_bug"), FAIL, NONE, EVIDENCE)[0] == "real_bug"
+
+
+def test_pre_existing_needs_a_failure_on_the_baseline():
+    assert (
+        apply_rules(
+            with_baseline("pre_existing", "fails_on_baseline"), FAIL, FAILS, evidence_with(FAILS)
+        )[0]
+        == "pre_existing"
+    )
+    assert (
+        apply_rules(
+            with_baseline("pre_existing", "passes_on_baseline"), FAIL, PASSES, evidence_with(PASSES)
+        )[0]
+        == "unconfirmed"
+    )
+    assert apply_rules(judged("pre_existing"), FAIL, NONE, EVIDENCE)[0] == "unconfirmed"
+    for label in ("agent_error", "story_ambiguous"):
+        assert (
+            apply_rules(
+                with_baseline(label, "fails_on_baseline"), FAIL, FAILS, evidence_with(FAILS)
+            )[0]
+            == label
+        )
+
+
+def test_the_baseline_result_must_be_quoted():
+    label, problems = apply_rules(judged("agent_error"), FAIL, FAILS, evidence_with(FAILS))
+    assert label == "unconfirmed" and "baseline result is not quoted" in problems[0]
+    wrong = with_baseline("agent_error", "passes_on_baseline")
+    assert apply_rules(wrong, FAIL, FAILS, evidence_with(FAILS))[0] == "unconfirmed"
+
+
+def test_baseline_evidence_reads_plainly():
+    from web_qa_agent.graph.reproduce import baseline_line
+
+    assert baseline_line(NONE) is None and baseline_line(None) is None
+    assert "the failure is new" in baseline_line(PASSES)
+    run = {"reached": 9, "message": "AssertionError: x", "soft_failures": []}
+    line = baseline_line({"baseline": {"result": "fails_on_baseline", "match": "same", "run": run}})
+    assert line.startswith("Baseline result: fails_on_baseline") and "step 9" in line
+    soft = {"reached": 9, "soft_failures": [{"step": 6, "message": "Nothing found"}]}
+    line = baseline_line({"baseline": {"result": "passes_on_baseline", "run": soft}})
+    assert "earlier checks that failed there but passed on the target: step 6" in line
+
+
+def test_fixture_baselines_match_the_ground_truth():
+    """Every labelled real bug passes on the baseline; every non-bug failure fails there too."""
+    from web_qa_agent.files import read_finished
+    from web_qa_agent.graph.judge_eval import cases
+
+    for case in cases():
+        expected = json.loads((case / "label.json").read_text())["expected"]
+        repro = read_finished(case / "repro" / "reproduction.json")
+        if repro is None:
+            continue
+        baseline = repro["baseline"]["result"]
+        want = "passes_on_baseline" if expected == "real_bug" else "fails_on_baseline"
+        assert baseline == want, case.name

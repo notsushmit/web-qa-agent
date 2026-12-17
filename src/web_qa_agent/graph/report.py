@@ -36,6 +36,18 @@ def repro_cell(result: dict | None) -> str:
     )
 
 
+def judge_cell(judgement: dict, outcome: dict) -> str:
+    label = judgement.get("label", "-")
+    failed = outcome["verdict"] == "fail"
+    if failed and label != "-" and judgement.get("baseline", "no_baseline") == "no_baseline":
+        return f"{label} (unverified against baseline)"
+    return label
+
+
+def baseline_cell(result: dict | None) -> str:
+    return ((result or {}).get("baseline") or {}).get("result", "-")
+
+
 def cell(text) -> str:
     return " ".join(str(text or "").split()).replace("|", "\\|")[:140]
 
@@ -92,20 +104,44 @@ def write_reports(state: SuiteState, run_dir: Path, seconds: float | None = None
         "test passed but does not assert that flow's criteria, and fast mode runs no agent: "
         "nothing in this run checked them.",
         "",
-        "| Flow | Criteria | Verdict | Source | Repro | Judge | Reason | Steps | LLM calls |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Flow | Criteria | Verdict | Source | Repro | Baseline | Judge | Reason | Steps "
+        "| LLM calls |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
         outcome, flow = row["outcome"], row["flow"]
         judgement = state.get("judgements", {}).get(flow["id"], {})
         if outcome is None:
-            lines.append(f"| {flow['id']} | {flow['criteria']} | not run | - | - | - | - | - | - |")
+            lines.append(
+                f"| {flow['id']} | {flow['criteria']} | not run | - | - | - | - | - | - | - |"
+            )
             continue
+        reproduction = state.get("reproductions", {}).get(flow["id"])
         lines.append(
             f"| {flow['id']} | {flow['criteria']} | {outcome['verdict']} | {outcome['source']} "
-            f"| {repro_cell(state.get('reproductions', {}).get(flow['id']))} "
-            f"| {judgement.get('label', '-')} | {cell(outcome['reason'])} | {outcome['steps']} "
+            f"| {repro_cell(reproduction)} | {baseline_cell(reproduction)} "
+            f"| {judge_cell(judgement, outcome)} | {cell(outcome['reason'])} | {outcome['steps']} "
             f"| {outcome.get('llm', {}).get('calls', 0)} |"
         )
+    setup = [r for r in rows if r["outcome"] and r["outcome"]["verdict"] == "setup_failed"]
+    if setup:
+        lines += [
+            "",
+            "## Set-up failures (for a human to look at)",
+            "",
+            "A precondition recipe (scripted set-up, no model) failed, so the agent never started "
+            "and nothing was judged. On a build with bugs a broken recipe may itself be a "
+            "symptom.",
+            "",
+        ]
+        for row in setup:
+            evidence = row["outcome"]["evidence"]
+            shot = evidence.get("screenshot")
+            lines.append(
+                f"- {row['flow']['id']}: {evidence.get('recipe')} failed at "
+                f"'{evidence.get('step')}' on `{evidence.get('url')}`: "
+                f"{cell(evidence.get('message'))}"
+                + (f" ([screenshot]({row['outcome']['run_dir']}/{shot}))" if shot else "")
+            )
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
     return summary

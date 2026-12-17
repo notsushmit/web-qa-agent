@@ -20,8 +20,8 @@ from web_qa_agent.heal import Healer
 pytestmark = pytest.mark.compiled
 
 
-def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
-    page.goto(target_url + "/")
+def test_repro(page: Page, target_url: str, h: Healer, reached, go, start_path, soft) -> None:
+    page.goto(target_url + start_path)
     reached(2)
     go("/")
     page.wait_for_url(re.compile(r"/$"))
@@ -71,7 +71,7 @@ def test_repro(page: Page, target_url: str, h: Healer, reached, go) -> None:
 
     # 1. With two Speckled Mugs and one Cast Iron Skillet (£62.00), WELCOME10 takes off £6.20.
     reached(15)
-    expect(page.locator("body")).to_contain_text("−£6.20")
+    soft(15, lambda: expect(page.locator("body")).to_contain_text("−£6.20"))
 
     reached(16)
     h.locator("step-16", page.get_by_role("textbox", name="Discount code", exact=True)).fill(

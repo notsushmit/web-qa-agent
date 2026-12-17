@@ -18,6 +18,7 @@ from web_qa_agent.graph.runtime import Runtime
 from web_qa_agent.graph.state import SuiteState
 from web_qa_agent.llm import LLMClient, build_client
 from web_qa_agent.llm.config import ROOT
+from web_qa_agent.worker.settings import target_settings
 
 RUNS = ROOT / "runs"
 CASSETTES = ROOT / "tests" / "cassettes" / "suite"
@@ -73,8 +74,10 @@ async def run_suite(
     run_dir: Path | None = None,
     llm_factory=None,
     headed: bool = False,
+    baseline_url: str | None = None,
 ) -> tuple[dict, Path]:
-    """Run (or resume, if run_dir holds a checkpoint) a suite. Returns suite.json and the folder."""
+    """Run (or resume, if run_dir holds a checkpoint) a suite. Returns suite.json and the folder.
+    baseline_url: None takes the target's baseline from config/targets.toml; "" means none."""
     resume = run_dir is not None and (run_dir / "checkpoints.sqlite").exists()
     if run_dir is None:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -82,6 +85,8 @@ async def run_suite(
     run_dir.mkdir(parents=True, exist_ok=True)
     suite_id = run_dir.name
     target = Path(stories_dir).name
+    if baseline_url is None:
+        baseline_url = target_settings(target).get("baseline_url", "")
     events = EventLog(run_dir / "events.jsonl", suite_id)
     cassettes = suite_cassettes(target, bug_flags, mode)
 
@@ -116,6 +121,7 @@ async def run_suite(
                         "suite_id": suite_id,
                         "run_dir": str(run_dir),
                         "target_url": target_url,
+                        "baseline_url": baseline_url,
                         "target": target,
                         "stories_dir": stories_dir,
                         "mode": mode,
@@ -129,7 +135,12 @@ async def run_suite(
                     }
                 )
                 events.emit(
-                    "suite.start", mode=mode, workers=workers, bug_flags=bug_flags, resume=resume
+                    "suite.start",
+                    mode=mode,
+                    workers=workers,
+                    bug_flags=bug_flags,
+                    resume=resume,
+                    baseline=bool(baseline_url),
                 )
                 state = await graph.ainvoke(initial, config)
         finally:

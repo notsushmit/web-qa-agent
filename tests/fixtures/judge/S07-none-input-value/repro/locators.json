@@ -1,0 +1,595 @@
+{
+ "story": "S07",
+ "source": "tests/fixtures/judge/S07-none-input-value",
+ "bug_flags": "NONE",
+ "weak_test": null,
+ "steps": {
+  "step-03": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Browse the shop",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Browse the shop",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Browse the shop",
+    "landmark": {
+     "role": "region",
+     "name": ""
+    },
+    "heading": "Useful things, well made",
+    "index_on_page": 8,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-04": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Ash Wood Serving Board",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Ash Wood Serving Board",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Ash Wood Serving Board",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Ash Wood Serving Board",
+    "index_on_page": 13,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-05": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Add to basket",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Add to basket",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Add to basket",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Ash Wood Serving Board",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-06": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Basket (1)",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Basket (1)",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Basket (1)",
+    "landmark": {
+     "role": "navigation",
+     "name": "Account"
+    },
+    "heading": "",
+    "index_on_page": 7,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-07": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Go to checkout",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Go to checkout",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Go to checkout",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Your basket",
+    "index_on_page": 9,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-08": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "link",
+    "name": "Register for an account",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "link",
+    "name": "Register for an account",
+    "tag": "a",
+    "label": "",
+    "placeholder": "",
+    "text": "Register for an account",
+    "landmark": {
+     "role": "main",
+     "name": ""
+    },
+    "heading": "Sign in",
+    "index_on_page": 8,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-09": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Your name",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Your name",
+    "tag": "input",
+    "label": "Your name",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Create account",
+    "index_on_page": 0,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-10": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Email address",
+    "tag": "input",
+    "label": "Email address",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Create account",
+    "index_on_page": 1,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-11": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Password",
+    "tag": "input",
+    "label": "Password",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Create account",
+    "index_on_page": 2,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-12": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Confirm password",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Confirm password",
+    "tag": "input",
+    "label": "Confirm password",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Create account",
+    "index_on_page": 3,
+    "index_in_landmark": 3,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-13": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Create account",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Create account",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Create account",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Create account",
+    "index_on_page": 1,
+    "index_in_landmark": 0,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-14": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Place order",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Place order",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Order summary",
+    "index_on_page": 2,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-15": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-16": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Address",
+    "tag": "input",
+    "label": "Address",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Checkout",
+    "index_on_page": 2,
+    "index_in_landmark": 2,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-17": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Town or city",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Town or city",
+    "tag": "input",
+    "label": "Town or city",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Checkout",
+    "index_on_page": 3,
+    "index_in_landmark": 3,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-18": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Postcode",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Postcode",
+    "tag": "input",
+    "label": "Postcode",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Checkout",
+    "index_on_page": 4,
+    "index_in_landmark": 4,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-19": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Email address",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Email address",
+    "tag": "input",
+    "label": "Email address",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Checkout",
+    "index_on_page": 1,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-20": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Place order",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Place order",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Order summary",
+    "index_on_page": 2,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-21": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-22": {
+   "kind": "fill",
+   "assertion": false,
+   "locator": {
+    "role": "textbox",
+    "name": "Postcode",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "textbox",
+    "name": "Postcode",
+    "tag": "input",
+    "label": "Postcode",
+    "placeholder": "",
+    "text": "",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Checkout",
+    "index_on_page": 4,
+    "index_in_landmark": 4,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-23": {
+   "kind": "click",
+   "assertion": false,
+   "locator": {
+    "role": "button",
+    "name": "Place order",
+    "exact": true,
+    "within": null
+   },
+   "weak": [],
+   "fingerprint": {
+    "role": "button",
+    "name": "Place order",
+    "tag": "button",
+    "label": "",
+    "placeholder": "",
+    "text": "Place order",
+    "landmark": {
+     "role": "form",
+     "name": ""
+    },
+    "heading": "Order summary",
+    "index_on_page": 2,
+    "index_in_landmark": 1,
+    "within": null,
+    "role_only": false,
+    "has_text_container": false
+   }
+  },
+  "step-24": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  },
+  "step-25": {
+   "kind": "expect_text",
+   "assertion": true,
+   "locator": null,
+   "weak": [
+    "page-wide text check (no target)"
+   ],
+   "fingerprint": null
+  }
+ }
+}

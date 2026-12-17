@@ -124,3 +124,37 @@ def test_values_derived_from_test_data_get_a_template():
         == f"Dear {other.first_name}!"
     )
     assert fresh_test_data().email != fresh_test_data().email
+
+
+def test_a_flow_prompt_states_the_recipe_start_state_and_only_free_preconditions():
+    from web_qa_agent.worker.story import Flow
+
+    flow = Flow(
+        id="S06-F1",
+        story_id="S06",
+        criteria=[1],
+        preconditions=["signed_in_shopper", "item_in_basket(Speckled Mug)", "a rainy day"],
+        instruction="Check out.",
+    )
+    state = ["You are signed in as Alex Hartley.", "Your basket contains 1 × Speckled Mug."]
+    messages = build_messages(
+        STORY,
+        make_test_data("S06-F1"),
+        [],
+        observation("- main"),
+        "- main",
+        "/",
+        1,
+        40,
+        set(),
+        [],
+        4,
+        [],
+        flow,
+        state,
+    )
+    user = messages[1].content
+    assert "already set up by a script before your first step" in user
+    assert "- You are signed in as Alex Hartley." in user
+    assert "Set up first, using the test data: a rainy day" in user
+    assert "signed_in_shopper" not in user

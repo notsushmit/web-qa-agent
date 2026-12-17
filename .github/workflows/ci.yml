@@ -52,8 +52,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - run: uv run playwright install --with-deps chromium
-      - name: Start target
-        run: docker compose up --build --wait -d ${{ matrix.target }}
+      - name: Start target (buggy-shop with its baseline build)
+        run: >
+          docker compose up --build --wait -d
+          ${{ matrix.target == 'buggy-shop' && 'buggy-shop buggy-shop-baseline' || matrix.target }}
+        env:
+          TEST_HOOKS: "1"
       - name: Smoke test
         run: uv run pytest tests/smoke -m smoke
         env:

@@ -6,6 +6,9 @@ Wrenfield, a small online homeware shop. Customers browse a catalogue with categ
 pages, search, open product pages, add items to a basket, change quantities, apply discount
 codes, register, sign in, check out with a delivery address and delivery method, and look at
 their past orders. Checkout needs a signed-in customer and a non-empty basket."""
+# The same steps are replayed here after a failure: a build without the change under test
+# (buggy-shop-baseline in compose.yaml, no flags). `--baseline` on the command line overrides it.
+baseline_url = "http://localhost:8101"
 
 [juice_shop]
 description = """
