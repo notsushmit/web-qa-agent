@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from langgraph.types import Send
+from playwright.async_api import Error as PlaywrightError
 
 from web_qa_agent import recipes
 from web_qa_agent.files import read_finished, write_json
@@ -103,9 +104,16 @@ async def run_attempts(
             cause = f"browser crash: {type(error).__name__}"
             await runtime.replace_browser(browser)
         else:
-            if crashes and runtime.faults:
-                runtime.faults.crash_outcome(flow.id, True, attempts=attempt)
-            return result, crashes
+            if await browser_alive(browser):
+                if crashes and runtime.faults:  # also resolves faults the crash cut short
+                    runtime.faults.crash_outcome(flow.id, True, attempts=attempt)
+                return result, crashes
+            # The flow ended while the browser was dying (a page can still answer some calls
+            # after the browser process is gone): its result cannot be trusted.
+            cause = "browser crash: the browser died before the flow's result was accepted"
+            await runtime.replace_browser(browser)
+        if runtime.faults:
+            runtime.faults.crashed(flow.id)
         cassette = runtime.worker_llm.cassette
         undone = cassette.rewind(flow.id) if cassette is not None else 0
         moved = move_to_attempts(out)
@@ -116,6 +124,18 @@ async def run_attempts(
     if runtime.faults:
         runtime.faults.crash_outcome(flow.id, False, attempts=ATTEMPTS, outcome="infra_error")
     return None, crashes
+
+
+async def browser_alive(browser) -> bool:
+    """A cheap liveness probe: the browser can still open and close a context."""
+    if not browser.is_connected():
+        return False
+    try:
+        context = await asyncio.wait_for(browser.new_context(), 10)
+        await context.close()
+    except (PlaywrightError, TimeoutError):
+        return False
+    return True
 
 
 def recipe_setup(runtime: Runtime, target: str, calls: list):

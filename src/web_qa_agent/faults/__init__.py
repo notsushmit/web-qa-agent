@@ -21,6 +21,7 @@ Kinds, what they simulate and how they are injected:
 """
 
 import asyncio
+import contextlib
 import os
 import random
 import signal
@@ -28,6 +29,8 @@ import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from playwright.async_api import Error as PlaywrightError
 
 from web_qa_agent.llm.errors import ProviderError
 from web_qa_agent.llm.scope import current_scope
@@ -107,6 +110,7 @@ class FaultInjector:
         self.calls: dict[tuple[str, str | None], int] = {}  # (role, flow) -> calls so far
         self.armed: dict[tuple[str, int], Fault] = {}  # (flow, step) -> fault awaiting recovery
         self.reported: set[tuple[str, int]] = set()
+        self.cut_short: dict[str, list[Fault]] = {}  # flow -> page faults a crash interrupted
 
     # Schedule ----------------------------------------------------------------------------------
 
@@ -144,13 +148,21 @@ class FaultInjector:
         )
 
     def crash_outcome(self, flow: str, recovered: bool, **detail) -> None:
-        """The node retried a crashed flow: report the crash faults fired in it."""
+        """The node retried a crashed flow: report the crash faults fired in it, and the page
+        faults the crash cut short (the retry ran without them)."""
+        for fault in self.cut_short.pop(flow, []):
+            how = "cut short by a crash; the retry ran without it"
+            self.resolved(fault, recovered, how=how, **detail)
         for fault in self.spec.faults:
             if fault.kind in STEP_KINDS and fault.flow == flow and fault.fired:
                 key = (fault.id, fault.fired)
                 if key not in self.reported:
                     self.reported.add(key)
                     self.resolved(fault, recovered, **detail)
+
+    def crashed(self, flow: str) -> None:
+        """A flow attempt crashed: its armed page faults wait for the retry's outcome."""
+        self.cut_short.setdefault(flow, []).extend(self.unresolved_page_faults(flow))
 
     def resolved(self, fault: Fault, recovered: bool, **detail) -> None:
         self.emit(
@@ -292,8 +304,12 @@ async def hold_next_navigation(page, seconds: float) -> None:
         request = route.request
         if hold["armed"] and request.is_navigation_request() and request.frame.parent_frame is None:
             hold["armed"] = False
-            await asyncio.sleep(seconds)
-            await page.unroute("**/*", handler)
+            with contextlib.suppress(PlaywrightError):  # wakes early if the page closes
+                await page.wait_for_event("close", timeout=seconds * 1000)
+            with contextlib.suppress(PlaywrightError):  # the page may have moved on meanwhile
+                await page.unroute("**/*", handler)
+                await route.fallback()
+            return
         await route.fallback()
 
     await page.route("**/*", handler)

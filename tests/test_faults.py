@@ -187,3 +187,25 @@ def test_chaos_flags_a_changed_result_and_accepts_a_declared_one(tmp_path):
     declared.write_text(body + '[expect]\n"S02-F1" = "infra_error"\n')
     result = analyse(run, declared, expected, clean)
     assert result["rows"][0]["result"] == "changed as declared" and problems_of(result) == []
+
+
+def test_a_page_fault_cut_short_by_a_crash_is_settled_by_the_retry(tmp_path):
+    body = '[[fault]]\nid = "t"\nkind = "action_timeout"\nflow = "S02-F4"\nstep = 5\n'
+    events = []
+    injector = FaultInjector(spec(tmp_path, body), lambda name, **f: events.append((name, f)))
+    injector.armed[("S02-F4", 5)] = injector.spec.faults[0]  # fired, then the browser died
+    injector.crashed("S02-F4")
+    assert injector.unresolved_page_faults("S02-F4") == []  # the retry does not report it
+    injector.crash_outcome("S02-F4", True, attempts=2)
+    assert events == [
+        (
+            "fault.recovered",
+            {
+                "fault": "t",
+                "kind": "action_timeout",
+                "where": "S02-F4 step 5",
+                "how": "cut short by a crash; the retry ran without it",
+                "attempts": 2,
+            },
+        )
+    ]

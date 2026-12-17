@@ -1,4 +1,5 @@
-# One fault of every kind, on the recorded explore suite (make suite-replay's flags and flows).
+# One fault of every kind but the browser crash (faults/browser-crash.toml: it takes down every
+# flow in flight, so it runs alone), on the recorded explore suite (make suite-replay's flags).
 # Every fault here must be recovered and the suite must end exactly as recorded, with every LLM
 # call answered from the cassettes. Steps are chosen from the recorded flows (runs replay the same
 # steps): a navigating click for the timeout and the stale page, a link for the detached element.
@@ -11,16 +12,17 @@ flow = "S02-F1"
 step = 3
 
 [[fault]]
-id = "browser-crash"
-kind = "browser_crash"
-flow = "S07-F3"
-step = 3
-
-[[fault]]
 id = "action-timeout"
 kind = "action_timeout"
 flow = "S02-F4"
 step = 2  # click Search: the results page is held past the action timeout
+
+[[fault]]
+id = "action-timeout-retry"
+kind = "action_timeout"
+flow = "S02-F4"
+step = 5  # click Search again: held past the navigation timeout too, so the click is retried
+seconds = 20.0
 
 [[fault]]
 id = "stale-page"

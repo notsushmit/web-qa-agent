@@ -1,0 +1,10 @@
+# The Chromium browser process gets SIGKILL from the OS at S07-F3 step 3. Every flow in flight on
+# that browser dies with it; the browser is relaunched and those flows are retried. Results must
+# not change and every LLM call must come from the cassettes.
+seed = 3
+
+[[fault]]
+id = "browser-crash"
+kind = "browser_crash"
+flow = "S07-F3"
+step = 3

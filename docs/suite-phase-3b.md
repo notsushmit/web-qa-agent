@@ -114,6 +114,23 @@ What changed the result:
   2's check: B08 was exercised for the first time.
 - The judge labelled every reproducible regression real_bug and nothing else: 0 false alarms.
 
+### Suspect passes (added after the recording, no re-record)
+
+A pass whose tester noted a bug, or whose pass the judge labels unsupported_pass, now ends as
+`suspect`, not `pass`, and gets the same replay and baseline run as a failure (DECISIONS 65).
+The judge's call is unchanged (its recorded pass audit), so every cassette still hits. In the
+recorded run the two flows that missed B05 and B02 are now suspects, and the baseline shows a
+real difference for both:
+
+| Flow | Was | Now | Replay | Baseline | What differs on the baseline |
+|---|---|---|---|---|---|
+| S02-F2 | pass | suspect (judge: unsupported_pass) | reproducible 3/3 | fails_on_baseline | step 5: "4 found" is not shown (B05: the target's search is case-sensitive) |
+| S07-F2 | pass | suspect (tester's note + unsupported_pass) | reproducible 3/3 | fails_on_baseline | stops at step 8: the baseline rejects sam@example (B02) |
+
+So the run no longer reports a clean pass for any flagged flow: 6 pass, 2 suspect, 3 fail.
+The suite replay now takes about 90 s (the two suspects' replays and baseline runs added
+about 50 s).
+
 A first recording attempt was discarded: my own `signed_in_shopper` recipe signed out and in
 again, and the shop drops a signed-out session's basket, so the three S05 flows that added items
 before `at_checkout` ended `setup_failed` (the report listed them for a human, as designed). The
