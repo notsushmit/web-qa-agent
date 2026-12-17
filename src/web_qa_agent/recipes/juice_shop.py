@@ -46,6 +46,8 @@ async def signed_in_shopper(s: Setup, _arg: str | None = None) -> None:
         await page.locator("#securityAnswerControl").fill(data.name)
     async with s.step("submit the registration form"):
         await page.locator("#registerButton").click()
+        if s.retry:  # an earlier attempt may have registered it: go and sign in either way
+            await page.goto(s.url("/#/login"))
         await expect(page).to_have_url(re.compile(r"#/login"))
     async with s.step("sign in with the new account"):
         await page.locator("#email").fill(data.email)

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from playwright.async_api import Browser, async_playwright
+from playwright.async_api import Error as PlaywrightError
 
 from web_qa_agent import recipes
 from web_qa_agent.browser import Executor, Observer
@@ -90,6 +91,10 @@ async def run_in_browser(
     run_dir: Path,
     data: TestData,
     flow: Flow | None = None,
+    faults=None,
+    emit=None,
+    attempt: int = 1,
+    retry: bool = False,
 ) -> RunResult:
     """Run one story, or one flow of it, in a fresh context of a shared browser.
 
@@ -121,7 +126,7 @@ async def run_in_browser(
     setup = recipes.SetupResult(True, [])
     if calls:
         setup = await recipes.run_recipes(
-            page, story.target, target_url, data, calls, run_dir, context.tracing
+            page, story.target, target_url, data, calls, run_dir, context.tracing, retry
         )
     observer = Observer(
         page,
@@ -144,21 +149,38 @@ async def run_in_browser(
         flow,
         setup.state,
         setup.start_path,
+        faults,
+        emit,
+        attempt,
     )
     try:
         if not setup.ok:
+            if not browser.is_connected():  # the browser died during set-up: a crash
+                raise PlaywrightError(f"browser closed during set-up: {setup.failure}")
             return worker.setup_failed(setup.failure)
         return await worker.run()
     finally:
         steps_file.close()
-        await context.tracing.stop(path=run_dir / "trace.zip")
+        # After a browser crash these fail; what was lost is noted, the crash itself is handled
+        # by the caller (graph.nodes), which retries the flow.
+        lost = []
+        try:
+            await context.tracing.stop(path=run_dir / "trace.zip")
+        except PlaywrightError:
+            lost.append("trace")
         video = page.video
-        await context.close()
+        with contextlib.suppress(PlaywrightError):
+            await context.close()
         if video:
-            await video.save_as(run_dir / "video.webm")
-            await video.delete()
+            try:
+                await video.save_as(run_dir / "video.webm")
+                await video.delete()
+            except PlaywrightError:
+                lost.append("video")
         with contextlib.suppress(OSError):
             (run_dir / "video").rmdir()
+        if lost:
+            (run_dir / "lost.txt").write_text(", ".join(lost) + " lost: the browser was gone\n")
 
 
 def write_verdict(

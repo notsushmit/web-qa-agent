@@ -16,8 +16,9 @@ def slug(product: str) -> str:
 
 
 async def signed_in_shopper(s: Setup, _arg: str | None = None) -> None:
-    """Register the flow's test-data user through the registration form, sign out, then sign
-    in through the sign-in form."""
+    """Register the flow's test-data user through the registration form; the shop signs a new
+    account in, which is checked. (Signing out and in again would empty the basket: the shop
+    drops a signed-out session's basket, and recipes may run in any order.)"""
     if s.signed_in:
         return
     page, data = s.page, s.data
@@ -34,28 +35,28 @@ async def signed_in_shopper(s: Setup, _arg: str | None = None) -> None:
         await page.wait_for_load_state()
     async with s.step("check the new account is signed in"):
         if await page.get_by_text("There is already an account").count():
-            raise RuntimeError(
-                f"{data.email} is already registered: the shop was not reset since this "
-                "test data was last used"
-            )
-        await expect(page.locator(SIGNED_IN)).to_have_count(1)
-    async with s.step("sign out"):
-        await page.locator(SIGNED_IN).click()
-        await expect(page.locator(SIGNED_IN)).to_have_count(0)
-    async with s.step("sign in with the new account"):
-        await page.goto(s.url("/login"))
-        form = page.locator("form[action='/login']")
-        await form.locator("input[name=email]").fill(data.email)
-        await form.locator("input[name=password]").fill(data.password)
-        await form.locator("button[type=submit]").click()
-        await page.wait_for_load_state()
-    async with s.step("check the shopper is signed in"):
+            if not s.retry:
+                raise RuntimeError(
+                    f"{data.email} is already registered: the shop was not reset since this "
+                    "test data was last used"
+                )
+            await sign_in(s)  # an earlier attempt of this flow registered it
         await expect(page.locator(SIGNED_IN)).to_have_count(1)
     s.signed_in = True
     s.state.append(
         f"You are signed in as {data.name} ({data.email}), an account registered for this run "
         "with the test data."
     )
+
+
+async def sign_in(s: Setup) -> None:
+    async with s.step("sign in with the account an earlier attempt registered"):
+        await s.page.goto(s.url("/login"))
+        form = s.page.locator("form[action='/login']")
+        await form.locator("input[name=email]").fill(s.data.email)
+        await form.locator("input[name=password]").fill(s.data.password)
+        await form.locator("button[type=submit]").click()
+        await s.page.wait_for_load_state()
 
 
 def parse_item(arg: str) -> tuple[str, int]:
@@ -113,7 +114,7 @@ RECIPES = (
     Recipe(
         "signed_in_shopper",
         signed_in_shopper,
-        "registers the test-data user, then signs in; the run starts signed in",
+        "registers the test-data user, who is then signed in; the run starts signed in",
         covers=(r"\bsign(ed)?[- ]?in\b", r"\blogged[- ]?in\b", r"\bregistered\b"),
     ),
     Recipe(

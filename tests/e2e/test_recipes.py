@@ -128,3 +128,13 @@ def test_a_baseline_that_cannot_be_reached_is_no_baseline(tmp_path):
     assert "could not reach the failing check" in repro["baseline"]["reason"]
     unset = asyncio.run(reproduce(out, SHOP))  # saved: the baseline is not run again
     assert unset == repro
+
+
+def test_items_added_before_signing_in_stay_in_the_basket(tmp_path):
+    """Recipes may run in any order: signing in must not empty a basket filled before it."""
+    script = [{"kind": "expect_text", "text": "£24.00", "criterion": 3}, {"kind": "done"}]
+    the_flow = flow(["item_in_basket(Speckled Mug, 2)", "at_checkout"], "S07-F6")
+    result, _, provider = run_flow(tmp_path, the_flow, script)
+    assert result.verdict == "pass", result.reason
+    prompt = provider.calls[0][1][1].content
+    assert "2 × Speckled Mug, and nothing else" in prompt and "URL: /checkout" in prompt

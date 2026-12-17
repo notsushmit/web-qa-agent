@@ -1,7 +1,9 @@
 """Build and run the suite graph in one process, with a SQLite checkpoint per run."""
 
 import asyncio
+import contextlib
 import json
+import os
 import secrets
 import time
 from datetime import UTC, datetime
@@ -75,9 +77,14 @@ async def run_suite(
     llm_factory=None,
     headed: bool = False,
     baseline_url: str | None = None,
+    faults=None,
 ) -> tuple[dict, Path]:
     """Run (or resume, if run_dir holds a checkpoint) a suite. Returns suite.json and the folder.
-    baseline_url: None takes the target's baseline from config/targets.toml; "" means none."""
+    baseline_url: None takes the target's baseline from config/targets.toml; "" means none.
+    faults: a FaultSpec (web_qa_agent.faults) to inject, or None (WEB_QA_FAULTS is read)."""
+    from web_qa_agent.faults import FaultInjector, spec_from_env
+
+    faults = faults or spec_from_env()
     resume = run_dir is not None and (run_dir / "checkpoints.sqlite").exists()
     if run_dir is None:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -89,24 +96,37 @@ async def run_suite(
         baseline_url = target_settings(target).get("baseline_url", "")
     events = EventLog(run_dir / "events.jsonl", suite_id)
     cassettes = suite_cassettes(target, bug_flags, mode)
+    # The browser process carries this switch (Chromium ignores it), so a browser_crash fault
+    # can find this run's browser among the machine's processes and kill only that one.
+    marker = f"--web-qa-run={suite_id}-{os.getpid()}"
+    injector = FaultInjector(faults, events.emit, marker) if faults else None
+    if injector:
+        events.emit("faults.loaded", spec=faults.name, seed=faults.seed, faults=len(faults.faults))
 
     def make(role: str) -> LLMClient | None:
         client = (llm_factory or default_llm)(role, cassettes.get(role), resume)
         if client is not None:
             client.listeners.append(events.llm_listener(role))
+            if injector:
+                client.enable_faults(injector, role, run_dir / f"replay-ledger-{role}.json")
         return client
 
     started = time.monotonic()
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(headless=not headed)
+
+        async def launch():
+            return await playwright.chromium.launch(headless=not headed, args=[marker])
+
         runtime = Runtime(
             run_dir,
-            browser,
+            await launch(),
             make("worker"),
             make("planner"),
             make("judge"),
             asyncio.Semaphore(workers),
             events,
+            injector,
+            launch,
         )
         try:
             async with AsyncSqliteSaver.from_conn_string(
@@ -144,7 +164,8 @@ async def run_suite(
                 )
                 state = await graph.ainvoke(initial, config)
         finally:
-            await browser.close()
+            with contextlib.suppress(Exception):
+                await runtime.browser.close()
     seconds = round(time.monotonic() - started, 1)
     summary = write_reports(state, run_dir, seconds)
     events.emit("suite.end", seconds=seconds, flows=summary["flows"])

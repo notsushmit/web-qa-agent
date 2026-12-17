@@ -70,6 +70,10 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--seed", default="0")
     suite.add_argument("--reset", action="store_true", help="reset buggy-shop once at the start")
     suite.add_argument("--resume", type=Path, help="continue a run folder from its checkpoint")
+    suite.add_argument("--run-dir", type=Path, help="folder for a new run (default under runs/)")
+    suite.add_argument(
+        "--faults", type=Path, help="inject the faults in this spec (e.g. faults/chaos.toml)"
+    )
     suite.add_argument(
         "--baseline",
         help="URL of a build without the change under test, or 'none' "
@@ -120,6 +124,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     evaluation.add_argument("--target", default="http://localhost:8100")
 
+    resumed = commands.add_parser(
+        "audit-resume", help="check a killed-then-resumed run repeated no finished work"
+    )
+    resumed.add_argument("run_dir", type=Path)
+    resumed.add_argument("--hits", type=Path, help="the resumed run's WEB_QA_CASSETTE_LOG")
+
+    gc = commands.add_parser(
+        "cassette-gc",
+        help="drop cassette entries a run did not use (run it with WEB_QA_CASSETTE_LOG set)",
+    )
+    gc.add_argument("--log", required=True, type=Path, help="the WEB_QA_CASSETTE_LOG file")
+    gc.add_argument("--dry-run", action="store_true")
+    gc.add_argument("cassettes", nargs="+", type=Path)
+
     listing = commands.add_parser("recorded-flags", help="flag sets that have recordings")
     listing.add_argument("--dir", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -142,6 +160,31 @@ def main(argv: list[str] | None = None) -> int:
             )
         return 0
 
+    if args.command == "audit-resume":
+        import json
+
+        from web_qa_agent.graph.resume_audit import audit
+
+        report = audit(args.run_dir, args.hits)
+        print(json.dumps(report, indent=1))
+        return 1 if report["problems"] else 0
+
+    if args.command == "cassette-gc":
+        from web_qa_agent.llm.cassette import collect_garbage, read_log
+
+        log = read_log(args.log)
+        if not log:
+            print(f"{args.log} is empty or missing: nothing was used, refusing to prune")
+            return 2
+        for cassette in args.cassettes:
+            kept, removed = collect_garbage(cassette, log, write=not args.dry_run)
+            verb = "would remove" if args.dry_run else "removed"
+            print(f"{cassette}: kept {kept}, {verb} {removed}")
+            if kept == 0 and not args.dry_run:
+                cassette.unlink()
+                print(f"{cassette}: nothing used, deleted")
+        return 0
+
     if args.command == "recorded-flags":
         import json
 
@@ -156,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         return compile_command(args)
 
     if args.command == "suite":
+        from web_qa_agent.faults import load_spec
         from web_qa_agent.graph.suite import run_suite
         from web_qa_agent.worker.runner import reset_target
         from web_qa_agent.worker.settings import target_settings
@@ -179,8 +223,9 @@ def main(argv: list[str] | None = None) -> int:
                 args.bug_flags,
                 args.seed,
                 args.only,
-                args.resume,
+                args.resume or args.run_dir,
                 baseline_url=baseline,
+                faults=load_spec(args.faults) if args.faults else None,
             )
         )
         print(f"run dir: {run_dir}")

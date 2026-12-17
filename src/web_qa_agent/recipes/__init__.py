@@ -43,6 +43,8 @@ class Setup:
     done: set[str] = field(default_factory=set)  # other one-off set-ups already made
     recipe: str = ""
     current: str = ""
+    # A retried or resumed flow: its test-data account may exist from the earlier attempt.
+    retry: bool = False
 
     def url(self, path: str) -> str:
         return self.base_url.rstrip("/") + path
@@ -137,9 +139,10 @@ async def run_recipes(
     calls: list[tuple[str, str | None]],
     evidence_dir: Path | None = None,
     tracing=None,
+    retry: bool = False,
 ) -> SetupResult:
     known = recipes_for(target)
-    setup = Setup(page, base_url, data)
+    setup = Setup(page, base_url, data, retry=retry)
     for name, arg in calls:
         setup.recipe, setup.current = name, "start"
         label = f"{name}({arg})" if arg else name

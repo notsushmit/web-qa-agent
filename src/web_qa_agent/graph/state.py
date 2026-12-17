@@ -28,7 +28,7 @@ class FlowOutcome(BaseModel):
     flow_id: str
     story_id: str
     criteria: list[int]
-    verdict: str  # pass | fail | agent_error | setup_failed | not_checked
+    verdict: str  # pass | fail | agent_error | setup_failed | infra_error | not_checked
     source: str  # compiled | agent
     reason: str = ""
     evidence: dict = Field(default_factory=dict)

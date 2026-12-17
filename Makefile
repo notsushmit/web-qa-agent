@@ -1,4 +1,5 @@
-.PHONY: setup lint fmt test e2e up down smoke budget replay compile compiled-test compiled-cosmetic heal-eval suite-replay
+.PHONY: setup lint fmt test e2e up down smoke budget replay compile compiled-test compiled-cosmetic \
+	heal-eval suite-replay suite-shop resume-kill resume-continue chaos
 
 setup:
 	uv sync
@@ -71,10 +72,34 @@ heal-eval:
 
 # the recorded suite (Task 6 flags) replayed with three workers and no LLM; must conclude the same
 SUITE_FLAGS ?= B01,B02,B05,B07,B08
-suite-replay:
+SUITE_ARGS = --target http://localhost:8100 --stories stories/buggy_shop --only S02,S05,S07 \
+	--mode explore --workers 3 --bug-flags $(SUITE_FLAGS)
+SUITE_EXPECTED = tests/cassettes/suite/buggy_shop/$(subst $(COMMA),+,$(SUITE_FLAGS))-explore.expected.json
+
+suite-shop:
 	BUG_FLAGS=$(SUITE_FLAGS) TEST_HOOKS=1 SHOP_DATE=$(SHOP_DATE) docker compose up --build --wait -d \
 	  buggy-shop buggy-shop-baseline
-	LLM_MODE=replay uv run web-qa-agent suite --target http://localhost:8100 \
-	  --stories stories/buggy_shop --only S02,S05,S07 --mode explore --workers 3 \
-	  --bug-flags $(SUITE_FLAGS) --reset \
-	  --check tests/cassettes/suite/buggy_shop/$(subst $(COMMA),+,$(SUITE_FLAGS))-explore.expected.json
+
+suite-replay: suite-shop
+	LLM_MODE=replay uv run web-qa-agent suite $(SUITE_ARGS) --reset --check $(SUITE_EXPECTED)
+
+# The recorded suite, frozen after its 4th finished flow and killed with SIGKILL (exits 137).
+# Each kill uses a new folder (RESUME_DIR, or runs/resume-demo-<time>); its name is kept in
+# runs/resume-demo.last for resume-continue.
+RESUME_DIR ?=
+resume-kill: suite-shop
+	dir="$(RESUME_DIR)"; [ -n "$$dir" ] || dir="runs/resume-demo-$$(date +%Y%m%dT%H%M%S)"; \
+	mkdir -p runs; echo "$$dir" > runs/resume-demo.last; \
+	LLM_MODE=replay WEB_QA_FREEZE_AT=flow.end:4 uv run web-qa-agent suite $(SUITE_ARGS) --reset \
+	  --run-dir "$$dir" & \
+	for i in $$(seq 900); do [ -f "$$dir/frozen" ] && break; sleep 1; done; \
+	pid=$$(sed -n 's/^pid=//p' "$$dir/frozen"); kill -KILL $$pid; \
+	echo "sent SIGKILL to the suite process $$pid after $$(head -1 "$$dir/frozen")"; \
+	wait; exit 137
+
+# Resume the killed run: same conclusions as the recording, no finished work repeated.
+resume-continue: suite-shop
+	dir="$(RESUME_DIR)"; [ -n "$$dir" ] || dir="$$(cat runs/resume-demo.last)"; \
+	WEB_QA_CASSETTE_LOG="$$dir/hits-after-resume.jsonl" LLM_MODE=replay \
+	  uv run web-qa-agent suite $(SUITE_ARGS) --reset --resume "$$dir" --check $(SUITE_EXPECTED) && \
+	uv run web-qa-agent audit-resume "$$dir" --hits "$$dir/hits-after-resume.jsonl"

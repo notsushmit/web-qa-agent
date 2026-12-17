@@ -1,0 +1,95 @@
+name: resume-demo
+
+# A CI job that dies partway through a suite, and a second job that resumes it from the run
+# folder (checkpoint, outcomes, reproductions) and must end exactly as the recording did,
+# without re-running finished flows. Replay only: no LLM calls, no secrets.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  killed:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'resume-demo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: uv run playwright install --with-deps chromium
+      - name: Run the recorded suite; SIGKILL it after the 4th finished flow
+        # The job is meant to fail here, like a runner that dies mid-run.
+        run: make resume-kill RESUME_DIR=runs/ci-resume
+        env:
+          LLM_MODE: replay
+      - name: Upload the run folder of the killed run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: killed-run
+          path: runs/ci-resume/
+          include-hidden-files: true
+          retention-days: 3
+      - name: Stop target
+        if: always()
+        run: docker compose down -v
+
+  resumed:
+    needs: killed
+    # Runs even though the first job failed (it was killed), but not if it never ran.
+    if: always() && needs.killed.result != 'skipped' && needs.killed.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: uv run playwright install --with-deps chromium
+      - name: Download the killed run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: killed-run
+          path: runs/ci-resume
+      - name: Resume it; it must end as recorded and repeat no finished work
+        run: make resume-continue RESUME_DIR=runs/ci-resume
+        env:
+          LLM_MODE: replay
+      - name: Upload the resumed run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resumed-run
+          path: runs/ci-resume/
+          include-hidden-files: true
+          retention-days: 3
+      - name: Stop target
+        if: always()
+        run: docker compose down -v

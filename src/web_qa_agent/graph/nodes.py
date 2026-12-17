@@ -3,6 +3,7 @@ instead of being redone, and per-flow state is merged by flow id."""
 
 import asyncio
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -22,12 +23,82 @@ from web_qa_agent.worker.testdata import make_test_data
 
 PASSING = ("pass", "healed-pass")
 # Outcomes where the agent never tested the app: never judged, never counted as bugs.
-NOT_JUDGED = ("setup_failed",)
+NOT_JUDGED = ("setup_failed", "infra_error")
 
 
 def flow_of(state: SuiteState, outcome: dict) -> dict:
     flows = state["plans"][outcome["story_id"]]["flows"]
     return next(f for f in flows if f["id"] == outcome["flow_id"])
+
+
+ATTEMPTS = 2  # a crashed flow is retried once; a second crash is an infra_error
+
+
+def move_to_attempts(out: Path) -> str | None:
+    """Move what an unfinished attempt left in a flow folder to attempts/<n>/."""
+    if not out.exists():
+        return None
+    items = [item for item in out.iterdir() if item.name != "attempts"]
+    if not items:
+        return None
+    root = out / "attempts"
+    number = 1 + (sum(1 for _ in root.iterdir()) if root.exists() else 0)
+    target = root / str(number)
+    target.mkdir(parents=True)
+    for item in items:
+        shutil.move(item, target / item.name)
+    return target.relative_to(out).as_posix()
+
+
+async def run_attempts(
+    runtime: Runtime, story, suite: dict, out: Path, data, flow: Flow, earlier: bool = False
+):
+    """Run a flow; a crash (its task cancelled, or the browser process gone) moves the partial
+    artifacts aside, undoes the attempt's cassette lookups and retries once in a fresh context.
+    Returns (result or None after two crashes, crashes)."""
+    events, crashes = runtime.events, []
+    for attempt in range(1, ATTEMPTS + 1):
+        browser = runtime.browser
+        task = asyncio.create_task(
+            run_in_browser(
+                browser,
+                story,
+                suite["target_url"],
+                runtime.worker_llm,
+                out,
+                data,
+                flow,
+                runtime.faults,
+                events.emit,
+                attempt,
+                earlier or attempt > 1,
+            )
+        )
+        try:
+            result = await task
+        except asyncio.CancelledError:
+            if asyncio.current_task().cancelling():
+                raise  # the suite itself is being stopped
+            cause = "worker crash: the flow's task was cancelled"
+        except Exception as error:  # noqa: BLE001 - anything, if the browser is gone
+            if browser.is_connected():
+                raise
+            cause = f"browser crash: {type(error).__name__}"
+            await runtime.replace_browser(browser)
+        else:
+            if crashes and runtime.faults:
+                runtime.faults.crash_outcome(flow.id, True, attempts=attempt)
+            return result, crashes
+        cassette = runtime.worker_llm.cassette
+        undone = cassette.rewind(flow.id) if cassette is not None else 0
+        moved = move_to_attempts(out)
+        crashes.append({"attempt": attempt, "cause": cause, "moved_to": moved})
+        events.emit(
+            "flow.crashed", attempt=attempt, cause=cause, moved_to=moved, undone_lookups=undone
+        )
+    if runtime.faults:
+        runtime.faults.crash_outcome(flow.id, False, attempts=ATTEMPTS, outcome="infra_error")
+    return None, crashes
 
 
 def recipe_setup(runtime: Runtime, target: str, calls: list):
@@ -189,6 +260,8 @@ def build_nodes(runtime: Runtime) -> dict:
         return {"compiled": compiled, "results": results}
 
     def dispatch(state: SuiteState):
+        if runtime.faults is not None:  # seeded triggers are picked from the plan
+            runtime.faults.bind([f["id"] for p in state["plans"].values() for f in p["flows"]])
         sends = []
         for story_id, plan_file in state["plans"].items():
             compiled = state.get("compiled", {}).get(story_id)
@@ -230,22 +303,41 @@ def build_nodes(runtime: Runtime) -> dict:
                 started = time.monotonic()
                 story = story_of(ref)
                 data = make_test_data(flow.id, suite["seed"])
-                result = await run_in_browser(
-                    runtime.browser, story, suite["target_url"], runtime.worker_llm, out, data, flow
+                moved = move_to_attempts(out)  # left by a run that was killed
+                if moved:
+                    events.emit("flow.moved", to=moved, why="unfinished attempt from before")
+                result, crashes = await run_attempts(
+                    runtime, story, suite, out, data, flow, earlier=bool(moved)
                 )
-                write_verdict(
-                    out,
-                    story,
-                    result,
-                    suite["target_url"],
-                    suite["bug_flags"],
-                    suite["seed"],
-                    runtime.worker_llm.mode,
-                    data,
-                    flow,
-                )
+                if result is not None:
+                    write_verdict(
+                        out,
+                        story,
+                        result,
+                        suite["target_url"],
+                        suite["bug_flags"],
+                        suite["seed"],
+                        runtime.worker_llm.mode,
+                        data,
+                        flow,
+                    )
                 seconds = round(time.monotonic() - started, 2)
                 events.emit("node.end", node="worker", seconds=seconds)
+            if result is None:
+                outcome = FlowOutcome(
+                    flow_id=flow.id,
+                    story_id=flow.story_id,
+                    criteria=flow.criteria,
+                    verdict="infra_error",
+                    source="agent",
+                    reason=f"crashed twice: {'; '.join(c['cause'] for c in crashes)}",
+                    run_dir=out.relative_to(runtime.run_dir).as_posix(),
+                    seconds=seconds,
+                    detail={"crashes": crashes},
+                ).model_dump()
+                write_json(saved, outcome)
+                events.emit("flow.end", verdict="infra_error", steps=0, seconds=seconds)
+                return {"results": {flow.id: outcome}}
             outcome = FlowOutcome(
                 flow_id=flow.id,
                 story_id=flow.story_id,
@@ -261,6 +353,7 @@ def build_nodes(runtime: Runtime) -> dict:
                 run_dir=out.relative_to(runtime.run_dir).as_posix(),
                 cassette_miss=result.cassette_miss,
                 seconds=seconds,
+                detail={"crashes": crashes} if crashes else {},
             ).model_dump()
             write_json(saved, outcome)
             events.emit(

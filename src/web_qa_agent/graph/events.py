@@ -1,17 +1,19 @@
 """Structured event log (events.jsonl). Names are stable: Phase 6 maps them to spans.
 
 suite.start, suite.end, node.start, node.end, plan.cached, plan.made, flow.dispatch,
-flow.end, compiled.result, llm.call, llm.fallback, llm.spill, llm.note (skips, waits, repairs),
-heal, reproduce.result, judge.decision, judge.override
+flow.end, flow.crashed, flow.moved, browser.relaunched, compiled.result, llm.call,
+llm.fallback, llm.spill, llm.note (skips, waits, repairs), heal, reproduce.result,
+judge.decision, judge.override, fault.injected, fault.recovered, fault.unrecovered,
+stale_page.detected, action.timeout
 """
 
-import contextvars
 import json
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-current_flow: contextvars.ContextVar[str | None] = contextvars.ContextVar("flow", default=None)
+from web_qa_agent.llm.scope import current_scope as current_flow  # noqa: E402
 
 
 class EventLog:
@@ -19,6 +21,9 @@ class EventLog:
         self.path, self.suite_id = path, suite_id
         path.parent.mkdir(parents=True, exist_ok=True)
         self.started = time.monotonic()
+        # Test hook: WEB_QA_FREEZE_AT="event[:role]:n" stops the whole process right after the
+        # n-th such event, so a test can SIGKILL it at a known point (see tests/e2e).
+        self.freeze, self.seen = freeze_point(), 0
 
     def emit(self, event: str, **fields) -> None:
         record = {
@@ -31,6 +36,14 @@ class EventLog:
         }
         with self.path.open("a") as handle:
             handle.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        freeze = self.freeze
+        if freeze and event == freeze[0] and freeze[1] in (None, fields.get("role")):
+            self.seen += 1
+            if self.seen == freeze[2]:
+                frozen = f"{event} #{self.seen}\npid={os.getpid()}\n"
+                (self.path.parent / "frozen").write_text(frozen)
+                while True:  # blocks the event loop: nothing else in this process moves
+                    time.sleep(60)
 
     def llm_listener(self, role: str):
         """Hook for LLMClient: one llm.call per completion, plus its fallback and spill events."""
@@ -59,6 +72,15 @@ class EventLog:
                 )
 
         return listen
+
+
+def freeze_point() -> tuple[str, str | None, int] | None:
+    raw = os.environ.get("WEB_QA_FREEZE_AT", "")
+    if not raw:
+        return None
+    parts = raw.split(":")
+    event, count = parts[0], int(parts[-1])
+    return event, (parts[1] if len(parts) == 3 else None), count
 
 
 def read_events(path: Path) -> list[dict]:

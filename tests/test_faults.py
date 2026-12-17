@@ -1,0 +1,126 @@
+"""Fault specs, deterministic scheduling and LLM faults in replay. No browser, no live calls."""
+
+import asyncio
+import random
+
+import pytest
+from fakes import FakeClock
+from pydantic import BaseModel
+
+from web_qa_agent.faults import FaultInjector, load_spec
+from web_qa_agent.llm.cassette import Cassette
+from web_qa_agent.llm.client import LLMClient
+from web_qa_agent.llm.config import load_config
+from web_qa_agent.llm.ratelimit import RateLimiter
+from web_qa_agent.llm.scope import current_scope
+from web_qa_agent.llm.types import Message
+
+
+class Answer(BaseModel):
+    answer: str
+
+
+def spec(tmp_path, body: str):
+    path = tmp_path / "spec.toml"
+    path.write_text(body)
+    return load_spec(path)
+
+
+def test_seeded_triggers_are_the_same_every_time(tmp_path):
+    body = 'seed = 7\n[[fault]]\nkind = "worker_crash"\nflow = "*"\n'
+    flows = ["S02-F1", "S05-F2", "S07-F3", "S02-F4"]
+    picks = set()
+    for _ in range(3):
+        injector = FaultInjector(spec(tmp_path, body), lambda *a, **k: None)
+        injector.bind(list(reversed(flows)))  # order of the plan does not matter
+        fault = injector.spec.faults[0]
+        picks.add((fault.flow, fault.step))
+    assert len(picks) == 1
+    flow, step = picks.pop()
+    assert flow in flows and 2 <= step <= 4
+
+
+def test_specs_are_checked(tmp_path):
+    with pytest.raises(ValueError, match="unknown fault kind"):
+        spec(tmp_path, '[[fault]]\nkind = "meteor"\n')
+    with pytest.raises(ValueError, match="needs a role"):
+        spec(tmp_path, '[[fault]]\nkind = "llm_timeout"\n')
+
+
+def replay_client(tmp_path, cassette: Cassette, config):
+    clock = FakeClock()
+    return LLMClient(
+        config,
+        {"gemini": None},
+        RateLimiter(clock),
+        None,
+        "replay",
+        cassette,
+        clock,
+        random.Random(0),
+    )
+
+
+def recorded(tmp_path, n=3):
+    cassette = Cassette(tmp_path / "c.json")
+    asks = [[Message(role="user", content=f"q{i}")] for i in range(n)]
+    for i, ask in enumerate(asks):
+        cassette.add(ask, "Answer", {"text": f'{{"answer": "a{i}"}}', "entry": "x", "model": "m"})
+    cassette.save()
+    return Cassette(tmp_path / "c.json"), asks
+
+
+@pytest.mark.parametrize(
+    "kind, fallback",
+    [
+        ("llm_timeout", "timeout"),
+        ("rate_limit_minute", "rate_limit"),
+        ("rate_limit_day", "quota_exhausted"),
+    ],
+)
+def test_llm_faults_in_replay_fall_back_and_answer_from_the_cassette(tmp_path, kind, fallback):
+    events = []
+    body = (
+        f'[[fault]]\nkind = "{kind}"\nrole = "worker"\nflow = "S02-F1"\ncall = 2\nseconds = 0.01\n'
+    )
+    injector = FaultInjector(spec(tmp_path, body), lambda name, **k: events.append((name, k)))
+    cassette, asks = recorded(tmp_path)
+    client = replay_client(tmp_path, cassette, load_config())
+    client.enable_faults(injector, "worker", tmp_path / "replay-ledger.json")
+
+    async def run():
+        token = current_scope.set("S02-F1")
+        try:
+            return [await client.complete(ask, Answer) for ask in asks]
+        finally:
+            current_scope.reset(token)
+
+    answers = asyncio.run(run())
+    assert [a.value.answer for a in answers] == ["a0", "a1", "a2"]  # results unchanged
+    assert all(a.metrics.cache_hit for a in answers)  # nothing was sent anywhere
+    second = answers[1].metrics
+    assert second.entry == "flash-lite-3.1" and second.fallback_used  # the next entry answered
+    assert any(e["event"] == "fallback" and fallback in e["detail"] for e in second.events)
+    names = [name for name, _ in events]
+    assert names == ["fault.injected", "fault.recovered"]
+    if kind == "rate_limit_day":  # that entry is spent: the rest of the run skips it
+        assert answers[2].metrics.entry == "flash-lite-3.1"
+        assert client.ledger.remaining("flash-lite-3.5", 500) == 0
+    # calls 1 and 3 (unless the entry is spent); the injected error itself is not counted
+    assert client.ledger.requests("flash-lite-3.5") == (1 if kind == "rate_limit_day" else 2)
+
+
+def test_a_crashed_attempts_cassette_lookups_are_undone(tmp_path):
+    cassette, asks = recorded(tmp_path, 2)
+    cassette.add(asks[0], "Answer", {"text": '{"answer": "again"}'})  # asked twice in a run
+
+    def ask_all():
+        return [cassette.lookup(ask, "Answer")["text"] for ask in (asks[0], asks[1], asks[0])]
+
+    token = current_scope.set("S05-F1")
+    try:
+        first = ask_all()
+        assert cassette.rewind("S05-F1") == 3
+        assert ask_all() == first  # the retry gets the same entries, in the same order
+    finally:
+        current_scope.reset(token)

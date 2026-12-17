@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Page, Response
 from playwright.async_api import TimeoutError as PlaywrightTimeout
 
@@ -102,6 +103,13 @@ class Observer:
             # A page that never goes idle is still worth observing.
             with contextlib.suppress(PlaywrightTimeout):
                 await self.page.wait_for_load_state(state, timeout=timeout)
+
+    async def raw_snapshot(self) -> str:
+        """The page as it is right now, with no waiting (used to check a target vanished)."""
+        try:
+            return await self.page.locator("body").aria_snapshot(timeout=2000)
+        except PlaywrightError:
+            return ""
 
     async def _stable_snapshot(self, interval_ms: int = 250) -> tuple[str, bool]:
         """Wait, at most about three seconds in all, for animations to end and two snapshots

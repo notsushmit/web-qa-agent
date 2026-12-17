@@ -67,6 +67,25 @@ class LLMClient:
         self.listeners: list = []  # called with each call's metrics (event log)
         # Record mode on a kept cassette (retry or resume): reuse replies already recorded.
         self.reuse_recorded = False
+        self.faults = None  # a FaultInjector when faults are injected (web_qa_agent.faults)
+        self.role = ""
+        self.replay_chain = False  # replay through the fallback chain (only with LLM faults)
+
+    def enable_faults(self, injector, role: str, ledger_path: Path) -> None:
+        """Route calls through FaultyProvider. In replay, the cassette is served as a provider,
+        so an injected timeout or 429 meets the same fallback, backoff and spill as live, and
+        still nothing is sent anywhere. The ledger and limits are then the run's own."""
+        from web_qa_agent.faults import FaultyProvider, ReplayProvider
+
+        self.faults, self.role = injector, role
+        if self.mode == "replay":
+            self.replay_chain = True
+            inner = ReplayProvider(self.cassette)
+            self.providers = {name: FaultyProvider(inner, injector) for name in self.providers}
+            self.limiter = RateLimiter(self.clock, headroom=1000.0)  # no real limits in replay
+            self.ledger = Ledger(ledger_path)
+        else:
+            self.providers = {n: FaultyProvider(p, injector) for n, p in self.providers.items()}
 
     async def complete(self, messages: list[Message], schema: type[T]) -> Completion[T]:
         if os.environ.get("WEB_QA_FORBID_LLM") == "1":
@@ -74,8 +93,24 @@ class LLMClient:
 
             raise LLMCallForbidden("LLM call attempted while compiled tests forbid them")
         started = self.clock.monotonic()
-        if self.mode == "replay":
+        fault = None
+        if self.faults is not None:
+            fault, _number = self.faults.next_call(self.role)
+            for provider in self.providers.values():
+                provider.pending = fault
+        if self.mode == "replay" and not self.replay_chain:
             completion = self._replay(messages, schema, started)
+            self._notify(completion)
+            return completion
+        if self.replay_chain:
+            try:
+                completion = await self._call_chain(messages, schema, started)
+            except Exception as error:
+                if fault is not None and fault.fired:
+                    self.faults.resolved(fault, False, error=str(error)[:200])
+                raise
+            completion.metrics.cache_hit = True  # served from the cassette, never sent
+            self._fault_outcome(fault, completion)
             self._notify(completion)
             return completion
         if self.mode == "record" and self.reuse_recorded and self.cassette.interactions:
@@ -88,6 +123,7 @@ class LLMClient:
                 self._notify(completion)
                 return completion
         completion = await self._call_chain(messages, schema, started)
+        self._fault_outcome(fault, completion)
         self._notify(completion)
         if self.mode == "record":
             self.cassette.add(
@@ -105,6 +141,17 @@ class LLMClient:
             )
             self.cassette.save()
         return completion
+
+    def _fault_outcome(self, fault, completion: Completion) -> None:
+        if fault is None or not fault.fired:
+            return
+        self.faults.resolved(
+            fault,
+            True,
+            answered_by=completion.metrics.entry,
+            fallbacks=sum(e["event"] == "fallback" for e in completion.metrics.events),
+            waited_ms=completion.metrics.wait_ms,
+        )
 
     def _notify(self, completion: Completion) -> None:
         for listener in self.listeners:
@@ -146,7 +193,7 @@ class LLMClient:
         try:
             reply = await self.providers[entry.provider].generate(entry, messages, schema)
         except ProviderError as error:
-            if error.kind == "network":
+            if error.kind == "network" or getattr(error, "injected", False):
                 self.ledger.forget_request(entry.name)  # never reached the provider
             if error.kind == "quota_exhausted":
                 self.ledger.mark_exhausted(entry.name)

@@ -444,3 +444,59 @@ def test_clients_built_in_one_process_share_one_ledger(tmp_path, monkeypatch):
     judge.ledger.record_request("flash-lite-3.5")
     saved = json.loads((tmp_path / "ledger.json").read_text())
     assert saved["entries"]["flash-lite-3.5"]["requests"] == 2
+
+
+def test_cassette_hit_log_and_garbage_collection(tmp_path, monkeypatch):
+    from web_qa_agent.llm.cassette import Cassette, collect_garbage, read_log
+    from web_qa_agent.llm.types import Message
+
+    log = tmp_path / "hits.jsonl"
+    monkeypatch.setenv("WEB_QA_CASSETTE_LOG", str(log))
+    path = tmp_path / "c.json"
+    cassette = Cassette(path)
+    ask = {n: [Message(role="user", content=f"question {n}")] for n in (1, 2, 3)}
+    for n in (1, 2, 2, 3):
+        cassette.add(ask[n], "S", {"text": f"answer {n}"})
+    cassette.save()
+    log.unlink()  # forget the recording; now replay only some of it
+    replay = Cassette(path)
+    replay.lookup(ask[2], "S")
+    replay.lookup(ask[3], "S")
+    lines = read_log(log)
+    assert [(line["n"], line["how"]) for line in lines] == [(0, "replayed"), (0, "replayed")]
+    assert collect_garbage(path, lines, write=False) == (2, 2)
+    assert collect_garbage(path, lines) == (2, 2)
+    kept = Cassette(path).interactions
+    assert [i["text"] for i in kept] == ["answer 2", "answer 3"]  # the second "2" was not used
+
+
+LEDGER_WRITER = """
+import sys
+from pathlib import Path
+from web_qa_agent.llm.ledger import Ledger
+
+ledger = Ledger(Path(sys.argv[1]))
+for _ in range(int(sys.argv[2])):
+    ledger.record_request(sys.argv[3])
+    ledger.record_tokens(sys.argv[3], 10, 1)
+"""
+
+
+def test_two_processes_writing_one_ledger_lose_no_counts(tmp_path):
+    import subprocess
+    import sys
+
+    from web_qa_agent.llm.ledger import Ledger
+
+    path = tmp_path / "ledger.json"
+    script = tmp_path / "writer.py"
+    script.write_text(LEDGER_WRITER)
+    writers = [
+        subprocess.Popen([sys.executable, str(script), str(path), "150", name])
+        for name in ("flash-lite-3.5", "flash-lite-3.5", "gemma-4-31b")
+    ]
+    assert [w.wait(timeout=120) for w in writers] == [0, 0, 0]
+    ledger = Ledger(path)
+    assert ledger.requests("flash-lite-3.5") == 300  # two processes, one entry: nothing lost
+    assert ledger.requests("gemma-4-31b") == 150
+    assert ledger.snapshot()["entries"]["flash-lite-3.5"]["input_tokens"] == 3000

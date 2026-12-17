@@ -101,6 +101,24 @@ class Executor:
         self.navigation_timeout = navigation_timeout_ms
         self.blocked: list[str] = []
         self.index = 0
+        # Main-frame navigations in flight, so a timed-out action can tell whether its page
+        # load is still coming (see Worker._recover).
+        self.pending: set = set()
+        page.on("request", self._track)
+        page.on("requestfinished", self.pending.discard)
+        page.on("requestfailed", self.pending.discard)
+
+    def _track(self, request) -> None:
+        if request.is_navigation_request() and request.frame == self.page.main_frame:
+            self.pending.add(request)
+
+    async def settle(self) -> None:
+        """Wait (up to the navigation timeout) for navigations in flight to finish."""
+        deadline = time.monotonic() + self.navigation_timeout / 1000
+        while self.pending and time.monotonic() < deadline:
+            await self.page.wait_for_timeout(100)
+        with contextlib.suppress(Error):
+            await self.page.wait_for_load_state("load", timeout=self.navigation_timeout)
 
     async def install_guard(self, context: BrowserContext) -> None:
         """Keep the browser on the target: off-origin page loads and new tabs are refused."""
@@ -206,8 +224,9 @@ class Executor:
         full = urljoin(self.page.url or self.origin, url)
         return full if origin(full) == self.origin else None
 
-    async def execute(self, action: Action) -> StepRecord:
-        self.index += 1
+    async def execute(self, action: Action, again: bool = False) -> StepRecord:
+        """Run one action. again=True re-runs the current step (a recovery), same index."""
+        self.index += 0 if again else 1
         record = StepRecord(
             self.index, action.model_dump(exclude_defaults=True), "ok", url_before=self.page.url
         )
