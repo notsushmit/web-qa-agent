@@ -110,6 +110,27 @@ def c05(c):
     return 'class="inner"' in c.get("/products").text
 
 
+def c06(c):
+    return '<label for="email">Email</label>' in c.get("/login").text
+
+
+def c07(c):
+    return ">Next page</a>" in c.get("/products").text
+
+
+def c08(c):
+    html = c.get("/products/speckled-mug").text
+    return html.index("</main>") < html.index('action="/basket/add"')
+
+
+def c09(c):
+    return "No products match" in c.get("/search?q=zzz").text
+
+
+def c10(c):
+    return '<article class="card">' in c.get("/products").text
+
+
 PROBES = {f: globals()[f.lower()] for f in KNOWN}
 
 
@@ -208,6 +229,7 @@ PAGES = [
     "/search?q=mug",
     "/search?q=zzz",
     "/basket",
+    "/checkout",
     "/delivery",
     "/login",
     "/register",

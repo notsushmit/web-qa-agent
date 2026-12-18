@@ -6,7 +6,7 @@
 {% if error %}<p class="notice problem" role="alert">{{ error }}</p>{% endif %}
 <form action="/login" method="post">
   <input type="hidden" name="next" value="{{ next }}">
-  {{ field("email", "Email address", email, type="email", autocomplete="email") }}
+  {{ field("email", ui.email_label, email, type="email", autocomplete="email") }}
   {{ field("password", "Password", "", type="password", autocomplete="current-password") }}
   <p><button type="submit">Sign in</button></p>
 </form>

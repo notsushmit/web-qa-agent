@@ -1,0 +1,6 @@
+<form class="row" action="/basket/add" method="post">
+  <input type="hidden" name="product_id" value="{{ product.id }}">
+  <label for="qty">Quantity</label>
+  <input id="qty" name="qty" type="number" min="1" max="10" value="1" required {% if not product.in_stock %}disabled{% endif %}>
+  <button type="submit" {% if not product.in_stock %}disabled{% endif %}>{{ ui.buy_label }}</button>
+</form>

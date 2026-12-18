@@ -7,18 +7,13 @@
   <div>
     <h1>{{ product.name }}</h1>
     <p class="price">{{ product.price|money }}</p>
-    {% macro buy() %}
-    <form class="row" action="/basket/add" method="post">
-      <input type="hidden" name="product_id" value="{{ product.id }}">
-      <label for="qty">Quantity</label>
-      <input id="qty" name="qty" type="number" min="1" max="10" value="1" required {% if not product.in_stock %}disabled{% endif %}>
-      <button type="submit" {% if not product.in_stock %}disabled{% endif %}>{{ ui.buy_label }}</button>
-    </form>
-    {% endmacro %}
-    {% if ui.form_first %}{{ buy() }}{% endif %}
+    {% if ui.form_first and not ui.buy_aside %}{% include "_buy.html" %}{% endif %}
     <p>{{ product.description }}</p>
     <p class="muted">{{ "In stock" if product.in_stock else "Out of stock" }}</p>
-    {% if not ui.form_first %}{{ buy() }}{% endif %}
+    {% if not ui.form_first and not ui.buy_aside %}{% include "_buy.html" %}{% endif %}
   </div>
 </article>
+{% endblock %}
+{% block after_main %}
+{% if ui.buy_aside %}<aside class="buy" aria-label="Buy">{% include "_buy.html" %}</aside>{% endif %}
 {% endblock %}

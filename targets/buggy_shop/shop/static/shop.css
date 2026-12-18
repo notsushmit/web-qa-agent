@@ -49,3 +49,4 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1.5
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem; }
+aside.buy { max-width: 68rem; margin: -1.5rem auto 2rem; padding: 0 2rem; }

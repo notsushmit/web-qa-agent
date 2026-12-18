@@ -4,7 +4,7 @@ import hashlib
 import os
 
 BUGS = tuple(f"B{n:02d}" for n in range(1, 11))
-COSMETIC = tuple(f"C{n:02d}" for n in range(1, 6))
+COSMETIC = tuple(f"C{n:02d}" for n in range(1, 11))
 KNOWN = BUGS + COSMETIC
 
 

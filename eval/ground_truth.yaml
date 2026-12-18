@@ -1,11 +1,17 @@
 # Answer key for buggy-shop. Only the eval harness reads this file; the app never does.
 # Every flag is listed with the stories that should expose it. Cosmetic flags are not bugs:
 # the stories listed for them must still pass, and a report against them is a false alarm.
+# Bugs list `criteria` per story (empty: any criterion of that story). Cosmetic flags list the
+# compiled-test steps whose recorded locator or text check they break (`compiled`), and the
+# pattern that finds them in a compiled test (`breaks_pattern`; tests/test_eval.py keeps the two
+# in step when the compiled tests are regenerated). test_S04 was recorded with C01 and C05 on,
+# so its "Add to bag" buttons break when C01 is off.
 flags:
   - id: B01
     type: bug
     category: wrong calculation
     stories: [S05]
+    criteria: {S05: [1]}
     symptom: >
       WELCOME10 takes off 10% of the item prices ignoring quantities, so a basket of two mugs and
       a skillet (£62.00) is discounted £5.00 instead of £6.20.
@@ -13,6 +19,7 @@ flags:
     type: bug
     category: validation accepts bad input
     stories: [S07]
+    criteria: {S07: [2]}
     symptom: >
       Checkout accepts an email address with no dot in the domain, such as sam@example, and places
       the order.
@@ -20,6 +27,7 @@ flags:
     type: bug
     category: state not persisting
     stories: [S04]
+    criteria: {S04: [3]}
     symptom: >
       Changing a quantity in the basket shows the new quantity and totals once, but after
       browsing away and returning the old quantity is back.
@@ -27,6 +35,7 @@ flags:
     type: bug
     category: pagination
     stories: [S01]
+    criteria: {S01: [1, 2]}
     symptom: >
       From page 2 onwards each page starts one product too early, so the last product of the
       previous page is shown again and the last page has extra items.
@@ -34,6 +43,7 @@ flags:
     type: bug
     category: search edge case
     stories: [S02]
+    criteria: {S02: [2, 3]}
     symptom: >
       Search is case-sensitive: "LINEN" finds nothing, and "baker's" does not find the Baker's
       Linen Apron.
@@ -41,11 +51,13 @@ flags:
     type: bug
     category: broken navigation
     stories: [S11]
+    criteria: {S11: [1, 2]}
     symptom: The Garden link in "Shop by category" on the home page leads to a "page not found".
   - id: B07
     type: bug
     category: server error on edge input
     stories: [S02]
+    criteria: {S02: [3]}
     symptom: >
       Searching for a term containing an apostrophe, such as "baker's", shows a "something went
       wrong" error page with a 500 status instead of results.
@@ -53,6 +65,7 @@ flags:
     type: bug
     category: coupon stacking
     stories: [S05]
+    criteria: {S05: [3]}
     symptom: >
       Entering a second code adds its discount to the first instead of replacing it, so WELCOME10
       then SAVE5 takes off both.
@@ -60,6 +73,7 @@ flags:
     type: bug
     category: order history
     stories: [S10, S06]
+    criteria: {S10: [2], S06: []}
     symptom: >
       The "My orders" list shows each order's total without the delivery charge, so it differs
       from the total on the order page and at checkout whenever delivery was charged.
@@ -67,6 +81,7 @@ flags:
     type: bug
     category: intermittent
     stories: [S04, S06, S03]
+    criteria: {S04: [1, 5], S06: [], S03: [3]}
     trigger_rate: 0.25
     trigger: >
       Each "add to basket" request is silently dropped with probability 0.25. Whether a request
@@ -80,23 +95,79 @@ flags:
     category: button text synonym
     stories: [S03, S04, S06]
     symptom: The product page button reads "Add to bag" instead of "Add to basket".
+    breaks_pattern: 'name="Add to basket"'
+    compiled:
+      test_S05.py: [step-05, step-14]
+      test_S07.py: [step-18]
   - id: C02
     type: cosmetic
     category: navigation reorder
     stories: [S11]
     symptom: In the main menu "Shop all" comes before "Home".
+    compiled: {}
   - id: C03
     type: cosmetic
     category: colour and spacing
     stories: [S01]
     symptom: Accent colour changes from green to blue, with wider grid gaps and page padding.
+    compiled: {}
   - id: C04
     type: cosmetic
     category: element moved
     stories: [S03, S04]
     symptom: On product pages the quantity and add button sit above the description.
+    compiled: {}
   - id: C05
     type: cosmetic
     category: DOM restructure
     stories: [S01, S02, S03]
     symptom: Product cards in lists get an extra wrapper div around their contents.
+    compiled: {}
+  - id: C06
+    type: cosmetic
+    category: form label renamed
+    stories: [S06, S07, S08, S09]
+    symptom: The email field on the sign-in, registration and checkout forms is labelled "Email"
+      instead of "Email address".
+    breaks_pattern: 'name="Email address"'
+    compiled:
+      test_S07.py: [step-03, step-11, step-23]
+  - id: C07
+    type: cosmetic
+    category: link text changed
+    stories: [S01]
+    symptom: The pagination links read "Previous page" and "Next page" instead of "Previous" and
+      "Next".
+    breaks_pattern: 'get_by_role\("link", name="(Next|Previous)", exact=True\)'
+    compiled:
+      test_S04.py: [step-06, step-07]
+      test_S05.py: [step-10, step-11]
+  - id: C08
+    type: cosmetic
+    category: moved to another landmark
+    stories: [S03, S04, S05, S06, S09, S10, S12]
+    symptom: On product pages the quantity field and add button sit in a "Buy" side panel below
+      the main content instead of inside it.
+    breaks_pattern: 'get_by_role\("main"\)[^\n]*name="Add to (basket|bag)"'
+    compiled:
+      test_S05.py: [step-05]
+  - id: C09
+    type: cosmetic
+    category: heading reworded
+    stories: [S02]
+    symptom: A search with no results is headed "No products match “…”" instead of "Nothing
+      found for “…”".
+    breaks_pattern: '"Nothing found for'
+    compiled:
+      test_S02.py: [step-12]
+  - id: C10
+    type: cosmetic
+    category: list container changed
+    stories: [S01, S02, S03, S04, S05, S11]
+    symptom: Product cards in listings, search results and the home page are articles in a grid
+      instead of items of a list.
+    breaks_pattern: 'get_by_role\("listitem"\)'
+    compiled:
+      test_S02.py: [step-15]
+      test_S04.py: [step-02, step-21]
+      test_S05.py: [step-04, step-12]

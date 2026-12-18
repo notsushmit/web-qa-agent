@@ -8,7 +8,7 @@
   <fieldset>
     <legend>Delivery address</legend>
     {{ field("name", "Full name", data.name, errors, autocomplete="name") }}
-    {{ field("email", "Email address", data.email, errors, type="email", autocomplete="email") }}
+    {{ field("email", ui.email_label, data.email, errors, type="email", autocomplete="email") }}
     {{ field("address", "Address", data.address, errors, autocomplete="street-address") }}
     {{ field("city", "Town or city", data.city, errors, autocomplete="address-level2") }}
     {{ field("postcode", "Postcode", data.postcode, errors, autocomplete="postal-code") }}

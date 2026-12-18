@@ -117,6 +117,11 @@ def page(visitor: Visitor, request: Request, name: str, status: int = 200, **con
             "shop_first": visitor.flags.on("C02"),
             "form_first": visitor.flags.on("C04"),
             "wrapped": visitor.flags.on("C05"),
+            "email_label": "Email" if visitor.flags.on("C06") else "Email address",
+            "page_words": visitor.flags.on("C07"),
+            "buy_aside": visitor.flags.on("C08"),
+            "no_match_heading": visitor.flags.on("C09"),
+            "cards_as_articles": visitor.flags.on("C10"),
         },
     )
     response = templates.TemplateResponse(request, name, context, status_code=status)

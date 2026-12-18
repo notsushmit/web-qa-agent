@@ -9,7 +9,7 @@
 <p class="muted">{{ products|length }} found</p>
 {% include "_cards.html" %}
 {% else %}
-<h1>Nothing found for “{{ query }}”</h1>
+<h1>{{ "No products match" if ui.no_match_heading else "Nothing found for" }} “{{ query }}”</h1>
 <p>Try another word, or <a href="/products">browse everything</a>.</p>
 {% endif %}
 {% endblock %}

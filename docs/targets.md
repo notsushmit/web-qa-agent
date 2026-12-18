@@ -23,9 +23,11 @@ Behaviour changes are switched on with environment variables:
 - `BUG_SEED`: seed for the one intermittent bug, so its pattern is repeatable.
 - `TEST_HOOKS=1`: enables `POST /_test/reset`, which restores the start-up state. Off by default.
 
-There are ten functional bugs (`B01` to `B10`, one of them intermittent) and five cosmetic
-changes (`C01` to `C05`). The cosmetic ones are not bugs: they move or reword things so we can
-test self-healing and false alarms. Nothing in the pages, scripts, styles, headers or error
+There are ten functional bugs (`B01` to `B10`, one of them intermittent) and ten cosmetic
+changes (`C01` to `C10`). The cosmetic ones are not bugs: they move or reword things so we can
+test self-healing and false alarms. `C06` to `C10` each break a recorded locator in a different
+way: a renamed form label, changed link text, a button moved to another landmark, a reworded
+heading that a check reads, and list items that become articles. Nothing in the pages, scripts, styles, headers or error
 messages reveals which flags are on.
 
 The answer key lives in `eval/ground_truth.yaml`, outside the app. For each flag it lists the type,

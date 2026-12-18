@@ -1,12 +1,13 @@
-<ul class="grid">
+{% set list_tag, item_tag = ("div", "article") if ui.cards_as_articles else ("ul", "li") %}
+<{{ list_tag }} class="grid">
   {% for product in products %}
-  <li class="card">
+  <{{ item_tag }} class="card">
     {% if ui.wrapped %}<div class="inner">{% endif %}
     <div class="swatch {{ product.category|lower }}" aria-hidden="true">{{ product.name[0] }}</div>
     <h3><a href="/products/{{ product.slug }}">{{ product.name }}</a></h3>
     <p class="price">{{ product.price|money }}</p>
     {% if not product.in_stock %}<p class="muted">Out of stock</p>{% endif %}
     {% if ui.wrapped %}</div>{% endif %}
-  </li>
+  </{{ item_tag }}>
   {% endfor %}
-</ul>
+</{{ list_tag }}>

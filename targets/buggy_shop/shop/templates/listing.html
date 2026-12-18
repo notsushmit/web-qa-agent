@@ -14,8 +14,8 @@
 {% include "_cards.html" %}
 {% set base = "/products?" ~ ("category=" ~ category ~ "&" if category else "") %}
 <nav class="pages" aria-label="Pagination">
-  {% if number > 1 %}<a href="{{ base }}page={{ number - 1 }}">Previous</a>{% endif %}
+  {% if number > 1 %}<a href="{{ base }}page={{ number - 1 }}">Previous{{ " page" if ui.page_words }}</a>{% endif %}
   <span>Page {{ number }} of {{ pages }}</span>
-  {% if number < pages %}<a href="{{ base }}page={{ number + 1 }}">Next</a>{% endif %}
+  {% if number < pages %}<a href="{{ base }}page={{ number + 1 }}">Next{{ " page" if ui.page_words }}</a>{% endif %}
 </nav>
 {% endblock %}
