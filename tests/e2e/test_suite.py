@@ -203,10 +203,18 @@ def test_failed_flows_are_reproduced_before_judging(isolated):
     summary, run_dir = suite(isolated, make, "explore")
     assert summary["verdicts"] == {"fail (agent)": 1, "pass (agent)": 1}
     assert summary["reproductions"]["S02-F1"]["result"] == "reproducible"
-    assert "S02-F2" not in summary["reproductions"]  # passes are not reproduced
+    # a pass is replayed once, after judging, for its baseline comparison (behaviour_changed)
+    passed = summary["reproductions"]["S02-F2"]
+    assert passed["point"]["kind"] == "pass" and passed["matches"] == ["same"]
+    assert passed["baseline"]["result"] == "passes_on_baseline"
     assert (run_dir / "flows/S02-F1/repro/test_repro.py").exists()
-    events = [e for e in read_events(run_dir / "events.jsonl") if e["event"] == "reproduce.result"]
-    assert [(e["flow"], e["result"]) for e in events] == [("S02-F1", "reproducible")]
+    events = [
+        e
+        for e in read_events(run_dir / "events.jsonl")
+        if e["event"] in ("reproduce.result", "judge.decision")
+    ]
+    order = [(e["event"], e["flow"]) for e in events]  # (this suite has no judge)
+    assert order == [("reproduce.result", "S02-F1"), ("reproduce.result", "S02-F2")]
     assert "reproducible (3/3)" in (run_dir / "report.md").read_text()
 
 

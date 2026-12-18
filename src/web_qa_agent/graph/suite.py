@@ -71,7 +71,11 @@ def build_graph(runtime: Runtime) -> StateGraph:
     return graph
 
 
-def suite_cassettes(target: str, bug_flags: str, mode: str) -> dict[str, Path]:
+def suite_cassettes(
+    target: str, bug_flags: str, mode: str, directory: Path | None = None
+) -> dict[str, Path]:
+    if directory is not None:  # one folder per run (the eval campaign)
+        return {role: Path(directory) / f"{role}.json" for role in ("worker", "planner", "judge")}
     label = (bug_flags or "none").upper().replace(",", "+")
     base = CASSETTES / target / f"{label}-{mode}"
     return {role: Path(f"{base}.{role}.json") for role in ("worker", "planner", "judge")}
@@ -90,6 +94,7 @@ async def run_suite(
     headed: bool = False,
     baseline_url: str | None = None,
     faults=None,
+    cassette_dir: Path | None = None,
 ) -> tuple[dict, Path]:
     """Run (or resume, if run_dir holds a checkpoint) a suite. Returns suite.json and the folder.
     baseline_url: None takes the target's baseline from config/targets.toml; "" means none.
@@ -107,7 +112,7 @@ async def run_suite(
     if baseline_url is None:
         baseline_url = target_settings(target).get("baseline_url", "")
     events = EventLog(run_dir / "events.jsonl", suite_id)
-    cassettes = suite_cassettes(target, bug_flags, mode)
+    cassettes = suite_cassettes(target, bug_flags, mode, cassette_dir)
     # The browser process carries this switch (Chromium ignores it), so a browser_crash fault
     # can find this run's browser among the machine's processes and kill only that one.
     marker = f"--web-qa-run={suite_id}-{os.getpid()}"

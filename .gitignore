@@ -40,3 +40,4 @@ blob-report/
 # local run state: LLM quota ledger and run artifacts
 .state/
 runs/
+eval/heldout_truth.yaml

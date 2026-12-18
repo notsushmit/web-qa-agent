@@ -1,0 +1,139 @@
+{
+ "id": "pilot",
+ "created": "2026-12-18T07:40:25Z",
+ "prompts": {
+  "planner": {
+   "version": "2",
+   "sha256": "bdd255909315"
+  },
+  "worker": {
+   "version": "2",
+   "sha256": "536dee86aed0"
+  },
+  "judge": {
+   "version": "3",
+   "sha256": "48085560f22c"
+  },
+  "heal_llm": {
+   "version": "1",
+   "sha256": "f481e9f8ce59"
+  }
+ },
+ "repeats": 1,
+ "groups": {
+  "bugs-g2": [
+   "B07",
+   "B08"
+  ]
+ },
+ "heldout": false,
+ "runs": [
+  {
+   "id": "heal",
+   "config": "heal",
+   "kind": "heal",
+   "repeat": 0,
+   "flags": [],
+   "stories": [],
+   "estimate": {
+    "planner": 0,
+    "worker": 0,
+    "judge": 0,
+    "flows": 0,
+    "calls": 0
+   }
+  },
+  {
+   "id": "none-r1",
+   "config": "none",
+   "kind": "no_flags",
+   "flags": [],
+   "stories": [
+    "S02",
+    "S04",
+    "S05",
+    "S07"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 104.0,
+    "judge": 16.9,
+    "flows": 13.0,
+    "calls": 121
+   }
+  },
+  {
+   "id": "bugs-g2-r1",
+   "config": "bugs-g2",
+   "kind": "bug_group",
+   "flags": [
+    "B07",
+    "B08"
+   ],
+   "stories": [
+    "S02",
+    "S05"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 64.0,
+    "judge": 10.4,
+    "flows": 8.0,
+    "calls": 74
+   }
+  },
+  {
+   "id": "cosmetic-r1",
+   "config": "cosmetic",
+   "kind": "cosmetic_only",
+   "flags": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S07"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 1.2,
+    "worker": 84.0,
+    "judge": 13.7,
+    "flows": 10.5,
+    "calls": 99
+   }
+  }
+ ],
+ "estimate": {
+  "calls": 294,
+  "by_role": {
+   "planner": 1,
+   "worker": 252,
+   "judge": 41
+  },
+  "daily_slices": {
+   "flash-lite-3.5": 400,
+   "flash-lite-3.1": 400
+  },
+  "by_model": {
+   "flash-lite-3.5": 294,
+   "flash-lite-3.1": 0
+  },
+  "days": 1,
+  "assumptions": "8 worker and 1.3 judge calls per flow; cached plans give the flow count, else 3.5 per story; each day 80% of each planning entry's requests per day"
+ }
+}

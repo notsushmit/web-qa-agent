@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import os
 import random
 from collections import Counter
@@ -225,7 +226,7 @@ class LLMClient:
                 provider = self.providers.get(entry.provider)
                 if provider is None or not provider.available():
                     note("skip", entry, "no API key or provider not installed")
-                elif self.ledger.remaining(entry.name, entry.rpd) <= 0:
+                elif self.ledger.remaining(entry.name, daily_limit(entry)) <= 0:
                     note("skip", entry, "daily quota used up")
                 elif needed_for(entry) > self.limiter.tpm(entry):
                     note(
@@ -396,6 +397,13 @@ def build_client(
     )
     client.reuse_recorded = not fresh
     return client
+
+
+def daily_limit(entry: ChainEntry) -> int:
+    """The requests per day this process may use on an entry: all of them, or the share in
+    LLM_DAILY_SHARE (the eval campaign sets 0.8 to leave the rest for other use)."""
+    share = float(os.environ.get("LLM_DAILY_SHARE", "1"))
+    return math.floor(entry.rpd * share)
 
 
 def describe_budget(ledger: Ledger, config: LLMConfig) -> list[dict]:

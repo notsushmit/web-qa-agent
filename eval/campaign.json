@@ -1,0 +1,515 @@
+{
+ "id": "main",
+ "created": "2026-12-18T07:40:26Z",
+ "prompts": {
+  "planner": {
+   "version": "2",
+   "sha256": "bdd255909315"
+  },
+  "worker": {
+   "version": "2",
+   "sha256": "536dee86aed0"
+  },
+  "judge": {
+   "version": "3",
+   "sha256": "48085560f22c"
+  },
+  "heal_llm": {
+   "version": "1",
+   "sha256": "f481e9f8ce59"
+  }
+ },
+ "repeats": 3,
+ "groups": {
+  "bugs-g1": [
+   "B01",
+   "B02",
+   "B03",
+   "B04",
+   "B05",
+   "B06",
+   "B09"
+  ],
+  "bugs-g2": [
+   "B07",
+   "B08"
+  ],
+  "bugs-g3": [
+   "B10"
+  ]
+ },
+ "heldout": false,
+ "runs": [
+  {
+   "id": "heal",
+   "config": "heal",
+   "kind": "heal",
+   "repeat": 0,
+   "flags": [],
+   "stories": [],
+   "estimate": {
+    "planner": 0,
+    "worker": 0,
+    "judge": 0,
+    "flows": 0,
+    "calls": 0
+   }
+  },
+  {
+   "id": "none-r1",
+   "config": "none",
+   "kind": "no_flags",
+   "flags": [],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 9.6,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 391
+   }
+  },
+  {
+   "id": "bugs-g1-r1",
+   "config": "bugs-g1",
+   "kind": "bug_group",
+   "flags": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B09"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S10",
+    "S11"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 216.0,
+    "judge": 35.1,
+    "flows": 27.0,
+    "calls": 251
+   }
+  },
+  {
+   "id": "bugs-g2-r1",
+   "config": "bugs-g2",
+   "kind": "bug_group",
+   "flags": [
+    "B07",
+    "B08"
+   ],
+   "stories": [
+    "S02",
+    "S05"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 64.0,
+    "judge": 10.4,
+    "flows": 8.0,
+    "calls": 74
+   }
+  },
+  {
+   "id": "bugs-g3-r1",
+   "config": "bugs-g3",
+   "kind": "bug_group",
+   "flags": [
+    "B10"
+   ],
+   "stories": [
+    "S03",
+    "S04",
+    "S06"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 72.0,
+    "judge": 11.7,
+    "flows": 9.0,
+    "calls": 84
+   }
+  },
+  {
+   "id": "cosmetic-r1",
+   "config": "cosmetic",
+   "kind": "cosmetic_only",
+   "flags": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 1,
+   "seed": "1",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 381
+   }
+  },
+  {
+   "id": "none-r2",
+   "config": "none",
+   "kind": "no_flags",
+   "flags": [],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 2,
+   "seed": "2",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 381
+   }
+  },
+  {
+   "id": "bugs-g1-r2",
+   "config": "bugs-g1",
+   "kind": "bug_group",
+   "flags": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B09"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S10",
+    "S11"
+   ],
+   "repeat": 2,
+   "seed": "2",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 216.0,
+    "judge": 35.1,
+    "flows": 27.0,
+    "calls": 251
+   }
+  },
+  {
+   "id": "bugs-g2-r2",
+   "config": "bugs-g2",
+   "kind": "bug_group",
+   "flags": [
+    "B07",
+    "B08"
+   ],
+   "stories": [
+    "S02",
+    "S05"
+   ],
+   "repeat": 2,
+   "seed": "2",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 64.0,
+    "judge": 10.4,
+    "flows": 8.0,
+    "calls": 74
+   }
+  },
+  {
+   "id": "bugs-g3-r2",
+   "config": "bugs-g3",
+   "kind": "bug_group",
+   "flags": [
+    "B10"
+   ],
+   "stories": [
+    "S03",
+    "S04",
+    "S06"
+   ],
+   "repeat": 2,
+   "seed": "2",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 72.0,
+    "judge": 11.7,
+    "flows": 9.0,
+    "calls": 84
+   }
+  },
+  {
+   "id": "cosmetic-r2",
+   "config": "cosmetic",
+   "kind": "cosmetic_only",
+   "flags": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 2,
+   "seed": "2",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 381
+   }
+  },
+  {
+   "id": "none-r3",
+   "config": "none",
+   "kind": "no_flags",
+   "flags": [],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 3,
+   "seed": "3",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 381
+   }
+  },
+  {
+   "id": "bugs-g1-r3",
+   "config": "bugs-g1",
+   "kind": "bug_group",
+   "flags": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B09"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S10",
+    "S11"
+   ],
+   "repeat": 3,
+   "seed": "3",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 216.0,
+    "judge": 35.1,
+    "flows": 27.0,
+    "calls": 251
+   }
+  },
+  {
+   "id": "bugs-g2-r3",
+   "config": "bugs-g2",
+   "kind": "bug_group",
+   "flags": [
+    "B07",
+    "B08"
+   ],
+   "stories": [
+    "S02",
+    "S05"
+   ],
+   "repeat": 3,
+   "seed": "3",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 64.0,
+    "judge": 10.4,
+    "flows": 8.0,
+    "calls": 74
+   }
+  },
+  {
+   "id": "bugs-g3-r3",
+   "config": "bugs-g3",
+   "kind": "bug_group",
+   "flags": [
+    "B10"
+   ],
+   "stories": [
+    "S03",
+    "S04",
+    "S06"
+   ],
+   "repeat": 3,
+   "seed": "3",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 72.0,
+    "judge": 11.7,
+    "flows": 9.0,
+    "calls": 84
+   }
+  },
+  {
+   "id": "cosmetic-r3",
+   "config": "cosmetic",
+   "kind": "cosmetic_only",
+   "flags": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+   ],
+   "stories": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+   ],
+   "repeat": 3,
+   "seed": "3",
+   "estimate": {
+    "planner": 0.0,
+    "worker": 328.0,
+    "judge": 53.3,
+    "flows": 41.0,
+    "calls": 381
+   }
+  }
+ ],
+ "estimate": {
+  "calls": 3523,
+  "by_role": {
+   "planner": 10,
+   "worker": 3024,
+   "judge": 491
+  },
+  "daily_slices": {
+   "flash-lite-3.5": 400,
+   "flash-lite-3.1": 400
+  },
+  "by_model": {
+   "flash-lite-3.5": 1923,
+   "flash-lite-3.1": 1600
+  },
+  "days": 5,
+  "assumptions": "8 worker and 1.3 judge calls per flow; cached plans give the flow count, else 3.5 per story; each day 80% of each planning entry's requests per day"
+ }
+}

@@ -1,0 +1,32 @@
+# Evaluation campaign settings (web-qa-agent eval; definitions in docs/eval-method.md).
+
+[campaign]
+target = "buggy_shop"
+target_url = "http://localhost:8100"
+stories = "stories/buggy_shop"
+workers = 3
+repeats = 3
+shop_date = "2026-01-15"
+# Held-out flags someone else may add (eval/heldout_truth.yaml decides whether they run).
+heldout_flags = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09"]
+
+[budget]
+# Share of each model's requests per day the campaign may use; the rest is left for other use.
+daily_share = 0.8
+# Chain entries whose daily slice decides whether a run may start today. gemma-4-31b stays in
+# the chain as a reserve (its 16K tokens per minute make it slow), but is not planned on.
+planning_entries = ["flash-lite-3.5", "flash-lite-3.1"]
+# A run starts only if its estimate times this fits today's remaining slice.
+start_margin = 1.25
+# Hard caps: a run whose estimate exceeds max_calls_per_run is refused outright, and no run
+# starts once the campaign has used max_calls_per_campaign.
+max_calls_per_run = 700
+max_calls_per_campaign = 6000
+
+[estimate]
+# Used until a story has a cached plan (then its real flow count is used).
+flows_per_story = 3.5
+# Calls per flow; 3B measured 6.1 worker calls per flow with recipes.
+worker_calls_per_flow = 8
+judge_calls_per_flow = 1.3
+planner_calls_per_new_story = 1.2

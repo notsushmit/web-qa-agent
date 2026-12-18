@@ -75,9 +75,19 @@ async def evaluate(
         verdict = json.loads((case / "verdict.json").read_text())
         flow = Flow(**verdict["flow"]) if verdict.get("flow") else None
         reproduction = read_finished(case / "repro" / "reproduction.json", ("result",))
+        # A suspect case (exported from a campaign) is judged at the suspect stage.
+        stage = label.get("stage", "first")
+        outcome = verdict | (
+            {"verdict": "suspect", "suspect": label.get("suspect", [])}
+            if stage == "suspect"
+            else {}
+        )
         try:
             result = await judge_with_retries(
-                llm, (story_for(verdict), flow, case, verdict, reproduction), retries, first_wait
+                llm,
+                (story_for(verdict), flow, case, outcome, reproduction, stage),
+                retries,
+                first_wait,
             )
         except (LLMAgentError, CassetteMiss) as error:
             result = {
@@ -92,7 +102,8 @@ async def evaluate(
                 "case": case.name,
                 "expected": label["expected"],
                 **result,
-                "correct": result["label"] == label["expected"],
+                # Auto-labelled cases may accept several labels (docs/eval-method.md).
+                "correct": result["label"] in label.get("accept", [label["expected"]]),
             }
         )
     correct = sum(r["correct"] for r in rows)

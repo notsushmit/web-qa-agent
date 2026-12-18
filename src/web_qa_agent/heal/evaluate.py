@@ -16,7 +16,14 @@ from web_qa_agent.llm.config import ROOT
 
 TESTS = ROOT / "tests" / "compiled" / "buggy_shop"
 OUT = ROOT / "runs" / "heal-eval"
-COSMETIC = ["C01", "C02", "C03", "C04", "C05"]
+
+
+def cosmetic_flags() -> list[str]:
+    truth = yaml.safe_load((ROOT / "eval" / "ground_truth.yaml").read_text())["flags"]
+    return sorted(entry["id"] for entry in truth if entry["type"] == "cosmetic")
+
+
+COSMETIC = cosmetic_flags()
 
 
 def story_of(test_file: Path) -> str:

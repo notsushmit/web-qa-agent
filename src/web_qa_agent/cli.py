@@ -75,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
         "--faults", type=Path, help="inject the faults in this spec (e.g. faults/chaos.toml)"
     )
     suite.add_argument(
+        "--cassettes", type=Path, help="folder for this run's cassettes (default: by flags)"
+    )
+    suite.add_argument(
         "--baseline",
         help="URL of a build without the change under test, or 'none' "
         "(default: the target's baseline_url in config/targets.toml)",
@@ -130,6 +133,27 @@ def main(argv: list[str] | None = None) -> int:
     resumed.add_argument("run_dir", type=Path)
     resumed.add_argument("--hits", type=Path, help="the resumed run's WEB_QA_CASSETTE_LOG")
 
+    evaluation_cmd = commands.add_parser("eval", help="evaluation campaign (docs/eval-method.md)")
+    steps = evaluation_cmd.add_subparsers(dest="eval_command", required=True)
+    eval_plan = steps.add_parser("plan", help="build the campaign from the ground truth")
+    eval_plan.add_argument("--id", default=None, help="campaign id (default: main, or pilot)")
+    eval_plan.add_argument("--pilot", action="store_true", help="the small pilot campaign")
+    eval_plan.add_argument("--repeats", type=int)
+    eval_plan.add_argument("--out", type=Path)
+    eval_run = steps.add_parser("run", help="run (or resume) the campaign within today's budget")
+    eval_run.add_argument("--campaign", type=Path, default=Path("eval/campaign.json"))
+    eval_run.add_argument("--mode", choices=["record", "live"], default="record")
+    eval_run.add_argument("--only", default="", help="comma-separated run ids")
+    eval_report = steps.add_parser("report", help="compute every metric and write the report")
+    eval_report.add_argument("--campaign", type=Path, default=Path("eval/campaign.json"))
+    eval_report.add_argument("--out", type=Path, help="default docs/eval-results.md")
+    eval_gate = steps.add_parser("gate", help="replay recorded runs and check eval/thresholds.toml")
+    eval_gate.add_argument("--campaign", type=Path, default=Path("eval/pilot.json"))
+    eval_gate.add_argument("--skip-heal", action="store_true", help="skip the zero-LLM heal runs")
+    eval_export = steps.add_parser("export-cases", help="copy judge cases into the labelled set")
+    eval_export.add_argument("--campaign", type=Path, default=Path("eval/campaign.json"))
+    eval_export.add_argument("cases", nargs="+", help="<run>/<flow> ids from judge_cases.jsonl")
+
     chaos = commands.add_parser(
         "chaos", help="replay the suite clean and with each fault spec; print the recovery table"
     )
@@ -166,6 +190,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"remaining {row['remaining']:5} of {row['rpd']}"
             )
         return 0
+
+    if args.command == "eval":
+        return eval_command(args)
 
     if args.command == "chaos":
         from web_qa_agent.faults.chaos import main as chaos_main
@@ -239,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.resume or args.run_dir,
                 baseline_url=baseline,
                 faults=load_spec(args.faults) if args.faults else None,
+                cassette_dir=args.cassettes,
             )
         )
         print(f"run dir: {run_dir}")
@@ -356,6 +384,43 @@ def compile_command(args) -> int:
         for line in result.log:
             print(f"  {line}")
     return 1 if failures else 0
+
+
+def eval_command(args) -> int:
+    import json
+
+    if args.eval_command == "plan":
+        from web_qa_agent.eval.plan import build, describe, write
+
+        campaign_id = args.id or ("pilot" if args.pilot else "main")
+        campaign = build(campaign_id, args.repeats, args.pilot)
+        out = args.out or Path("eval") / ("pilot.json" if args.pilot else "campaign.json")
+        write(campaign, out)
+        print(describe(campaign))
+        print(f"wrote {out}")
+        return 0
+    if args.eval_command == "run":
+        from web_qa_agent.eval.run import main as run_main
+
+        only = [x for x in args.only.split(",") if x] or None
+        return run_main(args.campaign, args.mode, only)
+    if args.eval_command == "report":
+        from web_qa_agent.eval.report import main as report_main
+
+        campaign = json.loads(args.campaign.read_text())
+        default = "eval-results.md" if campaign["id"] == "main" else f"eval-{campaign['id']}.md"
+        return report_main(args.campaign, args.out or Path("docs") / default)
+    if args.eval_command == "gate":
+        from web_qa_agent.eval.gate import main as gate_main
+
+        return gate_main(args.campaign, heal=not args.skip_heal)
+    if args.eval_command == "export-cases":
+        from web_qa_agent.eval.export import export
+
+        for path in export(json.loads(args.campaign.read_text()), args.cases):
+            print(f"wrote {path}")
+        return 0
+    return 2
 
 
 def check_replay(args) -> int:
