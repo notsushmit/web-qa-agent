@@ -407,6 +407,53 @@ def suspect_baseline(run: dict) -> dict:
     }
 
 
+def differences(run: dict) -> list[str]:
+    """Where a baseline run of a passing flow went differently: soft checks that failed, and
+    the step where it stopped."""
+    where = [f"step {f['step']} ({f['message']})" for f in run.get("soft_failures", [])]
+    if not run.get("passed", True):
+        where.append(f"stopped at step {run.get('reached')}: {run.get('message') or '-'}")
+    return where or ["-"]
+
+
+def _statuses(errors: list[str]) -> list[str]:
+    return sorted(e.split()[1] for e in errors if e.startswith("HTTP ") and len(e.split()) > 1)
+
+
+def behaviour_change(reproduction: dict | None) -> dict:
+    """Did the flow's recorded steps reach a different result on the baseline? Computed in code,
+    for any replayed flow (pass, suspect or fail), beside the judge's label. `changed` is True,
+    False, or None when there is nothing to compare (no baseline, nothing replayed, or set-up
+    failed there). On a real change request intended changes show up here too."""
+    baseline = (reproduction or {}).get("baseline") or {}
+    run, point = baseline.get("run") or {}, (reproduction or {}).get("point") or {}
+    if not run or run.get("setup_failed"):
+        return {"changed": None, "how": baseline.get("reason") or "nothing to compare"}
+    target_runs = (reproduction or {}).get("runs") or [{}]
+    target, there = (
+        _statuses(target_runs[0].get("app_errors", [])),
+        _statuses(run.get("app_errors", [])),
+    )
+    how = []
+    if target != there:
+        how.append(f"HTTP errors differ: target {target or 'none'}, baseline {there or 'none'}")
+    if point.get("kind") == "pass":
+        if baseline.get("result") == "fails_on_baseline":
+            how.append(
+                "passes on the target, differs on the baseline: " + "; ".join(differences(run))
+            )
+    elif baseline.get("result") == "passes_on_baseline":
+        how.append(f"the failing check (step {point.get('step')}) passes on the baseline")
+    elif baseline.get("match") == "diverged":
+        how.append(
+            f"the steps stop earlier on the baseline, at step {run.get('reached')}: "
+            f"{run.get('message') or '-'}"
+        )
+    for soft in run.get("soft_failures", []) if point.get("kind") != "pass" else []:
+        how.append(f"step {soft['step']} passed on the target but failed on the baseline")
+    return {"changed": bool(how), "how": "; ".join(how) or "same result on the baseline"}
+
+
 def suspect_line(reproduction: dict | None) -> str:
     """How a suspect pass's replay and baseline read in the report."""
     if not reproduction:
@@ -439,6 +486,12 @@ def baseline_line(reproduction: dict | None) -> str | None:
     if result in (None, "no_baseline"):
         return None
     run = baseline.get("run") or {}
+    if ((reproduction or {}).get("point") or {}).get("kind") == "pass":
+        if result == "passes_on_baseline":
+            detail = "every step and check of this passing run also passes there: no difference"
+        else:
+            detail = "the same steps behave differently there: " + "; ".join(differences(run))
+        return f"Baseline result: {result} ({detail})"
     if result == "passes_on_baseline":
         detail = "the failing check passed there, so the failure is new"
     else:

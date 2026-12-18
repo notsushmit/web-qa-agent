@@ -418,6 +418,9 @@ def build_nodes(runtime: Runtime) -> dict:
     def repro_payload(state: SuiteState, flow_id: str, outcome: dict) -> dict:
         return {
             "flow_id": flow_id,
+            # A pass is replayed once (locator fingerprints, then the baseline run); failures
+            # and suspects three times.
+            "runs": 1 if outcome["verdict"] == "pass" else 3,
             "run_dir": outcome["run_dir"],
             "target_url": state["target_url"],
             "baseline_url": state.get("baseline_url") or None,
@@ -438,6 +441,7 @@ def build_nodes(runtime: Runtime) -> dict:
                 result = await reproduce(
                     runtime.run_dir / payload["run_dir"],
                     payload["target_url"],
+                    runs=payload.get("runs", 3),
                     baseline_url=payload.get("baseline_url"),
                     setup=recipe_setup(runtime, payload["target"], calls) if calls else None,
                 )
@@ -486,10 +490,13 @@ def build_nodes(runtime: Runtime) -> dict:
         from web_qa_agent.llm import CassetteMiss, LLMAgentError
 
         flow, outcome = Flow(**payload["flow"]), payload["outcome"]
+        stage = payload.get("stage", "first")
         token = current_flow.set(flow.id)
         try:
             flow_dir = runtime.run_dir / outcome["run_dir"]
-            saved = flow_dir / "judgement.json"
+            saved = flow_dir / (
+                "judgement-suspect.json" if stage == "suspect" else "judgement.json"
+            )
             previous = read_finished(saved, ("label", "judge_label"))
             if previous is None:
                 try:
@@ -500,20 +507,25 @@ def build_nodes(runtime: Runtime) -> dict:
                         flow_dir,
                         outcome,
                         payload["reproduction"],
+                        stage,
                     )
                 except (LLMAgentError, CassetteMiss) as error:
                     previous = {
+                        "stage": stage,
                         "label": "not_judged",
                         "judge_label": None,
                         "reason": str(error)[:300],
                         "overrides": [],
                     }
+                if stage == "suspect":  # keep the pass audit that made the flow a suspect
+                    previous["audit"] = payload.get("audit")
                 write_json(saved, previous)
                 events.emit(
                     "judge.decision",
                     label=previous["label"],
                     judge_label=previous["judge_label"],
                     model=previous.get("model"),
+                    stage=stage,
                 )
                 for problem in previous.get("overrides", []):
                     events.emit(
@@ -526,8 +538,7 @@ def build_nodes(runtime: Runtime) -> dict:
     @timed(runtime, "suspect_gate")
     async def suspect_gate(state: SuiteState) -> dict:
         """After judging: a pass with a tester's bug note or an unsupported_pass label becomes
-        `suspect`. The judge saw the same evidence as for any pass (its pass audit); the
-        suspect's replay and baseline come after it and are reported next to the label."""
+        `suspect`; it is replayed, run on the baseline and judged again with failure labels."""
         changed = {}
         for flow_id, outcome in sorted(state.get("results", {}).items()):
             reasons = suspect_reasons(outcome, state.get("judgements", {}).get(flow_id))
@@ -538,19 +549,54 @@ def build_nodes(runtime: Runtime) -> dict:
                 current_flow.reset(token)
         return {"results": changed} if changed else {}
 
-    def dispatch_suspect(state: SuiteState):
-        """Every suspect pass gets the same replay and baseline check as a failure."""
+    def dispatch_passes(state: SuiteState):
+        """Every agent pass and suspect is replayed with a baseline run too, so behaviour_changed
+        covers every flow; suspects get the same three replays as a failure."""
         sends = [
-            Send("reproduce_suspect", repro_payload(state, flow_id, outcome))
+            Send("reproduce_passes", repro_payload(state, flow_id, outcome))
             for flow_id, outcome in sorted(state.get("results", {}).items())
-            if outcome["verdict"] == "suspect" and flow_id not in state.get("reproductions", {})
+            if outcome["source"] == "agent"
+            and outcome["verdict"] in ("pass", "suspect")
+            and flow_id not in state.get("reproductions", {})
         ]
+        return sends or "suspect_judge_gate"
+
+    @timed(runtime, "suspect_judge_gate")
+    async def suspect_judge_gate(state: SuiteState) -> dict:
+        return {}
+
+    def dispatch_suspect_judge(state: SuiteState):
+        """Each suspect is judged again with the failure labels, now with its replay and
+        baseline result as evidence."""
+        if runtime.judge_llm is None:
+            return "report"
+        sends = []
+        for flow_id, outcome in sorted(state.get("results", {}).items()):
+            first = state.get("judgements", {}).get(flow_id) or {}
+            if outcome["verdict"] != "suspect" or first.get("stage") == "suspect":
+                continue
+            sends.append(
+                Send(
+                    "judge_suspect",
+                    {
+                        "flow": flow_of(state, outcome),
+                        "story": state["stories"][outcome["story_id"]],
+                        "outcome": outcome,
+                        "reproduction": state.get("reproductions", {}).get(flow_id),
+                        "stage": "suspect",
+                        "audit": first or None,
+                    },
+                )
+            )
         return sends or "report"
 
     return {
         "suspect_gate": suspect_gate,
-        "dispatch_suspect": dispatch_suspect,
-        "reproduce_suspect": reproduce_node,
+        "dispatch_passes": dispatch_passes,
+        "reproduce_passes": reproduce_node,
+        "suspect_judge_gate": suspect_judge_gate,
+        "dispatch_suspect_judge": dispatch_suspect_judge,
+        "judge_suspect": judge_node,
         "load_stories": load_stories,
         "plan": plan,
         "fast_path": fast_path,

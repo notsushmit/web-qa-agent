@@ -25,7 +25,13 @@ def audit(run_dir: Path, hits: Path | None = None) -> dict:
     if not after:
         problems.append("no resumed run in events.jsonl")
     finished = {e["flow"] for e in before if e["event"] == "flow.end"}
-    judged = {e["flow"] for e in before if e["event"] == "judge.decision"}
+    # A suspect is judged twice (first, then stage "suspect"); a flow's judging is finished
+    # when its last stage was decided before the kill.
+    suspects = {e["flow"] for e in events if e["event"] == "flow.suspect"}
+    decided = {
+        (e["flow"], e.get("stage", "first")) for e in before if e["event"] == "judge.decision"
+    }
+    judged = {flow for flow, stage in decided if stage == "suspect" or (flow not in suspects)}
     started = {e["flow"] for e in before if e["event"] == "flow.dispatch"}
     partial = sorted(started - finished)
     reproduced = {e["flow"] for e in before if e["event"] == "reproduce.result"}
@@ -33,7 +39,7 @@ def audit(run_dir: Path, hits: Path | None = None) -> dict:
         flow, role = e.get("flow"), e.get("role")
         if e["event"] == "reproduce.result" and flow in reproduced and not e.get("read_back"):
             problems.append(f"{flow} was reproduced before the kill and was reproduced again")
-        if e["event"] == "judge.decision" and flow in judged:
+        if e["event"] == "judge.decision" and (flow, e.get("stage", "first")) in decided:
             problems.append(f"{flow} was judged before the kill and was judged again")
         if e["event"] == "llm.call" and role == "worker" and flow in finished:
             problems.append(f"{flow} finished before the kill but asked the worker model again")
@@ -65,9 +71,14 @@ def audit(run_dir: Path, hits: Path | None = None) -> dict:
             ):
                 problems.append(f"{flow_id}: {name} missing")
     for name in ("reproduce.result", "judge.decision"):
-        seen = [e["flow"] for e in events if e["event"] == name and not e.get("read_back")]
-        for flow_id in sorted({f for f in seen if seen.count(f) > 1}):
-            problems.append(f"{flow_id}: {seen.count(flow_id)} {name} events, expected 1")
+        seen = [
+            (e["flow"], e.get("stage"))
+            for e in events
+            if e["event"] == name and not e.get("read_back")
+        ]
+        for key in sorted({f for f in seen if seen.count(f) > 1}, key=str):
+            stage = f" (stage {key[1]})" if key[1] else ""
+            problems.append(f"{key[0]}: {seen.count(key)} {name} events{stage}, expected 1")
     allowed = {"run-1", "run-2", "run-3", "baseline", "conftest.py", "test_repro.py"}
     allowed |= {"locators.json", "reproduction.json", "__pycache__"}
     for repro in sorted(run_dir.glob("flows/*/repro")):

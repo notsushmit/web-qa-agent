@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from web_qa_agent.files import write_json
+from web_qa_agent.graph.reproduce import behaviour_change
 
 
 def conclusions(summary: dict) -> dict:
@@ -18,6 +19,7 @@ def conclusions(summary: dict) -> dict:
                 "result"
             ),
             "judge": (summary["judgements"].get(flow_id) or {}).get("label"),
+            "behaviour_changed": behaviour_change(summary["reproductions"].get(flow_id))["changed"],
         }
     return {"mode": summary["mode"], "bug_flags": summary["bug_flags"], "flows": flows}
 

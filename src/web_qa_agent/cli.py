@@ -364,6 +364,7 @@ def check_replay(args) -> int:
     import json
 
     from web_qa_agent.llm import build_client
+    from web_qa_agent.worker.prompt import prompt_version
     from web_qa_agent.worker.runner import replay_view, reset_target, run_story
 
     wanted = args.bug_flags.upper().replace(" ", "")
@@ -380,6 +381,8 @@ def check_replay(args) -> int:
             print("reset failed: start the target with TEST_HOOKS=1", file=sys.stderr)
             return 2
         cassette = path.with_name(path.name.replace(".recorded.json", ".json"))
+        version = recorded.get("prompt_version", "1")  # older recordings carry no version
+        prompt_version.set(version)
         result, run_dir = asyncio.run(
             run_story(
                 Path(recorded["story"]),
@@ -393,6 +396,7 @@ def check_replay(args) -> int:
             "story": recorded["story"],
             "bug_flags": recorded["bug_flags"],
             "seed": recorded["seed"],
+            **({"prompt_version": version} if "prompt_version" in recorded else {}),
             **replay_view(result),
         }
         if replayed == recorded:

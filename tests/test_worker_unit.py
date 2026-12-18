@@ -158,3 +158,16 @@ def test_a_flow_prompt_states_the_recipe_start_state_and_only_free_preconditions
     assert "- You are signed in as Alex Hartley." in user
     assert "Set up first, using the test data: a rainy day" in user
     assert "signed_in_shopper" not in user
+
+
+def test_prompt_v2_asks_for_a_failing_check_and_v1_still_replays():
+    from web_qa_agent.worker.prompt import SYSTEMS, WORKER_PROMPT_VERSION, prompt_version
+
+    assert WORKER_PROMPT_VERSION == "2" and SYSTEM == SYSTEMS["2"]
+    assert "Never finish with done and only a note" in SYSTEMS["2"]
+    assert "Never finish with done" not in SYSTEMS["1"]
+    token = prompt_version.set("1")
+    try:
+        assert prompt_version.get() == "1"
+    finally:
+        prompt_version.reset(token)

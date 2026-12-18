@@ -340,3 +340,86 @@ def test_a_suspect_baseline_lists_every_difference():
         {"result": "reproducible", "matches": ["same"] * 3, "baseline": suspect_baseline(soft)}
     )
     assert "3/3 passed again" in line and "differs on the baseline: step 5 (4 found)" in line
+
+
+def test_behaviour_changed_is_computed_from_the_replay_and_the_baseline():
+    from web_qa_agent.graph.reproduce import behaviour_change
+
+    def repro(point, baseline, target_errors=()):
+        return {
+            "point": point,
+            "runs": [{"app_errors": list(target_errors)}],
+            "baseline": baseline,
+        }
+
+    check = {"kind": "check", "step": 4}
+    passed_there = {"result": "passes_on_baseline", "run": {"passed": True, "app_errors": []}}
+    same_there = {
+        "result": "fails_on_baseline",
+        "match": "same",
+        "run": {"passed": False, "reached": 4, "app_errors": [], "soft_failures": []},
+    }
+    assert behaviour_change(repro(check, passed_there))["changed"] is True
+    assert behaviour_change(repro(check, same_there))["changed"] is False
+    # an earlier check that passed on the target but failed on the baseline is a difference
+    soft = {
+        **same_there,
+        "run": {**same_there["run"], "soft_failures": [{"step": 2, "message": "x"}]},
+    }
+    assert "step 2 passed on the target" in behaviour_change(repro(check, soft))["how"]
+    # a different HTTP error is a difference
+    error = {"kind": "app_error", "step": 2}
+    same_error = {
+        **same_there,
+        "run": {**same_there["run"], "app_errors": ["HTTP 500 from GET /x"]},
+    }
+    assert behaviour_change(repro(error, same_error, ["HTTP 500 from GET /x"]))["changed"] is False
+    other = {**same_there, "run": {**same_there["run"], "app_errors": ["HTTP 404 from GET /x"]}}
+    assert (
+        "HTTP errors differ"
+        in behaviour_change(repro(error, other, ["HTTP 500 from GET /x"]))["how"]
+    )
+    # a pass whose steps fail on the baseline
+    passing = {"kind": "pass", "step": 6}
+    differs = {
+        "result": "fails_on_baseline",
+        "run": {
+            "passed": True,
+            "app_errors": [],
+            "soft_failures": [{"step": 5, "message": "4 found"}],
+        },
+    }
+    assert behaviour_change(repro(passing, differs))["changed"] is True
+    assert behaviour_change(repro(passing, passed_there))["changed"] is False
+    # nothing to compare
+    assert behaviour_change(None)["changed"] is None
+    none = {"result": "no_baseline", "reason": "the target declares no baseline"}
+    assert behaviour_change(repro(check, none))["changed"] is None
+    failed_setup = {"result": "no_baseline", "run": {"setup_failed": "x"}}
+    assert behaviour_change(repro(check, failed_setup))["changed"] is None
+
+
+def test_a_suspect_is_judged_again_with_the_failure_labels():
+    suspect = {"verdict": "suspect", "evidence": {}, "suspect": ["the tester noted a bug: x"]}
+    replayed = {"result": "reproducible", "point": {"kind": "pass", "step": 6}}
+    differs = {
+        **replayed,
+        "baseline": {"result": "fails_on_baseline", "run": {"passed": False, "reached": 8}},
+    }
+    same = {**replayed, "baseline": {"result": "passes_on_baseline", "run": {"passed": True}}}
+    from web_qa_agent.graph.reproduce import baseline_line
+
+    def rules(label, reproduction):
+        line = baseline_line(reproduction)
+        judgement = Judgement(
+            label=label, quote="Result: suspect", baseline_quote=line.split(" (")[0]
+        )
+        evidence = f"Result: suspect (every check passed)\n\n{line}"
+        return apply_rules(judgement, suspect, reproduction, evidence, "suspect")
+
+    assert "behave differently there" in baseline_line(differs)
+    assert rules("real_bug", differs) == ("real_bug", [])
+    assert rules("real_bug", same)[0] == "unconfirmed"
+    assert rules("pre_existing", same) == ("pre_existing", [])
+    assert rules("pre_existing", differs)[0] == "unconfirmed"
+    assert rules("supported_pass", differs)[0] == "unconfirmed"  # pass labels are not allowed

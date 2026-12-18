@@ -16,6 +16,7 @@ from web_qa_agent.browser import Executor, Observer
 from web_qa_agent.llm import LLMClient, build_client, load_config
 from web_qa_agent.llm.config import ROOT
 from web_qa_agent.worker.loop import RunResult, Worker
+from web_qa_agent.worker.prompt import prompt_version
 from web_qa_agent.worker.report import write_report
 from web_qa_agent.worker.settings import load_settings, target_settings
 from web_qa_agent.worker.story import Flow, Story, load_story
@@ -237,6 +238,7 @@ async def run_story(
             "story": story_path.as_posix(),
             "bug_flags": (bug_flags or "none"),
             "seed": seed,
+            "prompt_version": prompt_version.get(),
             **replay_view(result),
         }
         recorded_path(llm.cassette.path).write_text(
