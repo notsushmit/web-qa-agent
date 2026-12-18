@@ -168,7 +168,8 @@ def test_chaos_flags_a_changed_result_and_accepts_a_declared_one(tmp_path):
     }
     (run / "suite.json").write_text(json.dumps(summary))
     expected["flows"] = {
-        f: {**v, "baseline": None, "judge": None} for f, v in expected["flows"].items()
+        f: {**v, "baseline": None, "judge": None, "behaviour_changed": None}
+        for f, v in expected["flows"].items()
     }
     clean = {"seconds": 1.0, "llm_calls": 1}
     body = '[[fault]]\nid = "c"\nkind = "worker_crash"\nflow = "S02-F1"\nstep = 2\ntimes = 2\n'
